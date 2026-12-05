@@ -43,14 +43,3 @@ Khi hòa, thứ tự mặc định là arrival rồi thứ tự nhập. SRTF và
 - `src/data.ts`: dữ liệu mẫu, tình huống và nội dung học tập.
 - `DESIGN.md`, `MOTION.md`: design system và quy ước chuyển động.
 
-## Nguồn tham khảo và giấy phép
-
-Ý tưởng so sánh nhiều thuật toán trên cùng bộ dữ liệu được tham khảo từ [thanhsu263/cpu-scheduling-compare](https://github.com/thanhsu263/cpu-scheduling-compare). Repository đó hiển thị HTML/CSS/JavaScript và các thuật toán FCFS, SJF, RR, Priority, MLQ. Không thấy tệp LICENSE tại thời điểm kiểm tra; dự án này không sao chép mã nguồn hoặc giao diện của repository tham khảo.
-
-## Giới hạn hiện tại
-
-- CFS dùng mảng sắp xếp và weighted vruntime; không mô phỏng red-black tree, load balancing hoặc chi tiết Linux hiện đại.
-- MLQ time sharing là mô hình phân bổ share theo lượt mô phỏng, không nhằm mô phỏng kernel cụ thể.
-- Bài tập chấm CT/TAT/WT/RT và thứ tự các đoạn CPU; chưa chấm thời điểm bắt đầu/kết thúc do người học tự nhập cho từng đoạn.
-- Tám tệp thuật toán cung cấp API riêng nhưng hiện dùng một lõi mô phỏng chung để giữ quy tắc sự kiện và overhead nhất quán.
-- Tính năng in dùng CSS A4 của trình duyệt; cách phân trang có thể khác nhau giữa các trình duyệt.
