@@ -1,5 +1,5 @@
 import type {ProcessInput,SchedulerConfig,Algorithm} from './engine/types';
-export const colors=['#818CF8','#22D3EE','#F59EAD','#34D399','#FBBF24','#A78BFA','#FB923C','#2DD4BF','#F472B6','#93C5FD'];
+export const colors=['#a49bdf','#93bbc9','#d5a1b2','#9dbda4','#d5ba86','#b4a2c8','#cca28b','#9ac3ba','#bc9cb8','#a0b3cf'];
 export const sample:ProcessInput[]=[{pid:'P1',arrival:0,burst:8,priority:3,queue:1,nice:0,color:colors[0]},{pid:'P2',arrival:1,burst:4,priority:1,queue:0,nice:-5,color:colors[1]},{pid:'P3',arrival:2,burst:2,priority:2,queue:1,nice:5,color:colors[2]},{pid:'P4',arrival:4,burst:5,priority:4,queue:2,nice:0,color:colors[3]}];
 export const scenarios:{title:string;description:string;goal:string;algorithm:Algorithm;processes:ProcessInput[];config?:Partial<SchedulerConfig>}[]=[
  {title:'Convoy Effect',description:'Một tiến trình dài giữ CPU trong khi các tác vụ ngắn chờ phía sau.',goal:'So FCFS với SJF và SRTF.',algorithm:'fcfs',processes:[{pid:'P1',arrival:0,burst:12,priority:2,queue:1,nice:0,color:colors[0]},{pid:'P2',arrival:1,burst:2,priority:1,queue:0,nice:0,color:colors[1]},{pid:'P3',arrival:2,burst:1,priority:1,queue:0,nice:0,color:colors[2]}]},

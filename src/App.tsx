@@ -1,39 +1,2076 @@
-import {Fragment,useEffect,useMemo,useRef,useState} from 'react';import type {CSSProperties} from 'react';
-import {motion,AnimatePresence,LayoutGroup,useReducedMotion} from 'motion/react';
-import {Activity,Cpu,MemoryStick,ArrowDown,ArrowUp,BarChart3,BookOpen,Check,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,Copy,Download,FlaskConical,Maximize2,Moon,Pause,Play,Plus,Printer,RotateCcw,Save,Settings2,Shuffle,Square,Sun,Trash2,Upload,Workflow} from 'lucide-react';
-import {Bar,BarChart,CartesianGrid,Cell,Legend,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
-import {schedule} from './engine/scheduler';import {snapshotAt} from './engine/simulation';import {validateDetailed} from './engine/validation';import {normalizeConfig,normalizeProcesses} from './engine/normalization';
-import {ALGORITHMS,LABELS,defaultConfig} from './engine/types';import type {Algorithm,ProcessInput,SchedulerConfig,SimulationResult} from './engine/types';import {colors,lesson,sample,scenarios} from './data';
-import ComparisonExtras from './ComparisonExtras';
-import WhatIf from './WhatIf';
-import PageReplacement from './PageReplacement';
-type Page='overview'|'simulator'|'comparison'|'library'|'practice';type Module='cpu'|'memory';type Theme='dark'|'light'|'system';type Mode='instant'|'animation'|'step';
-type HistoryItem={at:string;algorithm:Algorithm;awt:number;atat:number;art:number;elapsed:number;processCount:number};
-const fmt=(v:number)=>Number.isInteger(v)?String(v):v.toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
-const executionOrder=(result:SimulationResult)=>result.segments.filter(s=>s.kind==='run').map(s=>s.pid??'');
-const orderCorrect=(value:string,result:SimulationResult)=>{const entered=value.split(/[,→]+/).map(pid=>pid.trim()).filter(Boolean);return entered.length>0&&entered.join('|')===executionOrder(result).join('|')};
-const winners=(results:SimulationResult[],key:'awt'|'atat'|'art'|'utilization'|'throughput'|'switches')=>{const values=results.map(r=>r.metrics[key]);const target=key==='utilization'||key==='throughput'?Math.max(...values):Math.min(...values);return results.filter(r=>Math.abs(r.metrics[key]-target)<1e-7).map(r=>LABELS[r.algorithm]).join(' · ')};
-const comparisonSummary=(results:SimulationResult[],key:'awt'|'atat'|'art'|'utilization'|'throughput'|'switches')=>{const values=results.map(r=>r.metrics[key]);const value=(key==='utilization'||key==='throughput'?Math.max(...values):Math.min(...values));const ties=results.filter(r=>Math.abs(r.metrics[key]-value)<1e-7).length;const switches=[...results].sort((a,b)=>b.metrics.switches-a.metrics.switches)[0];const waiting=[...results].sort((a,b)=>b.metrics.maxWaiting-a.metrics.maxWaiting)[0];const units=key==='utilization'?'%':key==='throughput'?' tiến trình/đơn vị thời gian':'';return `Giá trị ${fmt(value)}${units}${ties>1?` · ${ties} thuật toán đồng hạng`:''}. Nhiều chuyển ngữ cảnh nhất: ${LABELS[switches.algorithm]} (${switches.metrics.switches}). Max WT cao nhất: ${LABELS[waiting.algorithm]} (${fmt(waiting.metrics.maxWaiting)}).`};
-const getStored=<T,>(key:string,fallback:T):T=>{try{const item=localStorage.getItem(key);return item?JSON.parse(item) as T:fallback}catch{return fallback}};
-const getStoredList=<T,>(key:string):T[]=>{const value=getStored<unknown>(key,[]);return Array.isArray(value)?value.filter(item=>item!==null&&typeof item==='object') as T[]:[]};
-const saveFile=(name:string,text:string,type='text/plain')=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-const metricNames:Record<string,string>={AT:'Arrival Time',BT:'Burst Time',PRI:'Priority',FIRST:'First Start',CT:'Completion Time',TAT:'Turnaround Time',WT:'Waiting Time',RT:'Response Time'};
-const btn=(active=false)=>`chip ${active?'active':''}`;
+import { useTimelinePlayback } from "./useTimelinePlayback";
+import ProcessInputPanel from "./ProcessInputPanel";
+import type * as React from "react";
+import { MotionCheckbox, Select } from "./controls";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  motion,
+  AnimatePresence,
+  LayoutGroup,
+  useReducedMotion,
+  useMotionValue,
+} from "motion/react";
+import {
+  Activity,
+  CalendarClock,
+  Timer,
+  Zap,
+  RefreshCw,
+  Flag,
+  Layers,
+  GitBranch,
+  Gauge,
+  Cpu,
+  MemoryStick,
+  BarChart3,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Copy,
+  Download,
+  FlaskConical,
+  Moon,
+  Pause,
+  Play,
+  Printer,
+  RotateCcw,
+  Save,
+  Settings2,
+  Square,
+  Sun,
+  Workflow,
+} from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { schedule } from "./engine/scheduler";
+import { validateDetailed } from "./engine/validation";
+import { normalizeConfig, normalizeProcesses } from "./engine/normalization";
+import { ALGORITHMS, LABELS, defaultConfig } from "./engine/types";
+import type {
+  Algorithm,
+  ProcessInput,
+  SchedulerConfig,
+  SimulationResult,
+} from "./engine/types";
+import { colors, lesson, sample, scenarios } from "./data";
+import ComparisonExtras from "./ComparisonExtras";
+import WhatIf from "./WhatIf";
+import CpuScene from "./CpuScene";
+import {
+  AnimatedValue,
+  Disclosure,
+  MotionScope,
+  spring,
+  pageTransition,
+} from "./motion";
+import PageReplacement from "./PageReplacement";
+import Gantt from "./Gantt";
+import { snapshotAt } from "./engine/simulation";
+type Page = "overview" | "simulator" | "comparison" | "library" | "practice";
+type Module = "cpu" | "memory";
+type Theme = "dark" | "light" | "system";
+type Mode = "instant" | "animation" | "step";
+type HistoryItem = {
+  at: string;
+  algorithm: Algorithm;
+  awt: number;
+  atat: number;
+  art: number;
+  elapsed: number;
+  processCount: number;
+};
+const fmt = (v: number) =>
+  Number.isInteger(v)
+    ? String(v)
+    : v.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+const executionOrder = (result: SimulationResult) =>
+  result.segments.filter((s) => s.kind === "run").map((s) => s.pid ?? "");
+const orderCorrect = (value: string, result: SimulationResult) => {
+  const entered = value
+    .split(/[,→]+/)
+    .map((pid) => pid.trim())
+    .filter(Boolean);
+  return (
+    entered.length > 0 && entered.join("|") === executionOrder(result).join("|")
+  );
+};
+const winners = (
+  results: SimulationResult[],
+  key: "awt" | "atat" | "art" | "utilization" | "throughput" | "switches",
+) => {
+  const values = results.map((r) => r.metrics[key]);
+  const target =
+    key === "utilization" || key === "throughput"
+      ? Math.max(...values)
+      : Math.min(...values);
+  return results
+    .filter((r) => Math.abs(r.metrics[key] - target) < 1e-7)
+    .map((r) => LABELS[r.algorithm])
+    .join(" · ");
+};
+const comparisonSummary = (
+  results: SimulationResult[],
+  key: "awt" | "atat" | "art" | "utilization" | "throughput" | "switches",
+) => {
+  const values = results.map((r) => r.metrics[key]);
+  const value =
+    key === "utilization" || key === "throughput"
+      ? Math.max(...values)
+      : Math.min(...values);
+  const ties = results.filter(
+    (r) => Math.abs(r.metrics[key] - value) < 1e-7,
+  ).length;
+  const switches = [...results].sort(
+    (a, b) => b.metrics.switches - a.metrics.switches,
+  )[0];
+  const waiting = [...results].sort(
+    (a, b) => b.metrics.maxWaiting - a.metrics.maxWaiting,
+  )[0];
+  const units =
+    key === "utilization"
+      ? "%"
+      : key === "throughput"
+        ? " tiến trình/đơn vị thời gian"
+        : "";
+  return `Giá trị ${fmt(value)}${units}${ties > 1 ? ` · ${ties} thuật toán đồng hạng` : ""}. Nhiều chuyển ngữ cảnh nhất: ${LABELS[switches.algorithm]} (${switches.metrics.switches}). Max WT cao nhất: ${LABELS[waiting.algorithm]} (${fmt(waiting.metrics.maxWaiting)}).`;
+};
+const getStored = <T,>(key: string, fallback: T): T => {
+  try {
+    const item = localStorage.getItem(key);
+    return item ? (JSON.parse(item) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+};
+const getStoredList = <T,>(key: string): T[] => {
+  const value = getStored<unknown>(key, []);
+  return Array.isArray(value)
+    ? (value.filter((item) => item !== null && typeof item === "object") as T[])
+    : [];
+};
+const saveFile = (name: string, text: string, type = "text/plain") => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+const metricNames: Record<string, string> = {
+  AT: "Arrival Time",
+  BT: "Burst Time",
+  PRI: "Priority",
+  FIRST: "First Start",
+  CT: "Completion Time",
+  TAT: "Turnaround Time",
+  WT: "Waiting Time",
+  RT: "Response Time",
+};
+const btn = (active = false) => `chip ${active ? "active" : ""}`;
+const algorithmIcons = {
+  fcfs: CalendarClock,
+  sjf: Timer,
+  srtf: Zap,
+  rr: RefreshCw,
+  priority: Flag,
+  mlq: Layers,
+  mlfq: GitBranch,
+  cfs: Gauge,
+} as const;
 
-function Gantt({result,time,selected,onSelect,scale=1,compact=false,domainMax}:{result:SimulationResult;time:number;selected?:string;onSelect?:(pid:string)=>void;scale?:number;compact?:boolean;domainMax?:number}){const max=(domainMax??result.metrics.elapsed)||1;const viewport=useRef<HTMLDivElement>(null);const [available,setAvailable]=useState(680);useEffect(()=>{if(!viewport.current)return;const observer=new ResizeObserver(entries=>setAvailable(entries[0].contentRect.width));observer.observe(viewport.current);return()=>observer.disconnect()},[]);const width=Math.max(1,available)*scale,height=compact?112:164;const svg=useRef<SVGSVGElement>(null);const exportSvg=()=>{if(svg.current)saveFile(`${result.algorithm}-gantt.svg`,new XMLSerializer().serializeToString(svg.current),'image/svg+xml')};const exportPng=()=>{if(!svg.current)return;const source=new XMLSerializer().serializeToString(svg.current),image=new Image(),url=URL.createObjectURL(new Blob([source],{type:'image/svg+xml'}));image.onload=()=>{const canvas=document.createElement('canvas');canvas.width=width*2;canvas.height=height*2;const ctx=canvas.getContext('2d')!;ctx.scale(2,2);ctx.drawImage(image,0,0);canvas.toBlob(blob=>{if(blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${result.algorithm}-gantt.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}URL.revokeObjectURL(url)})};image.src=url};return <div className="gantt-wrap"><div className="gantt-scroll" ref={viewport}><svg ref={svg} width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Gantt ${LABELS[result.algorithm]}, dài ${fmt(max)} đơn vị thời gian`} xmlns="http://www.w3.org/2000/svg"><defs><pattern id="idlePattern" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#475569"/><path d="M0 8L8 0" stroke="#64748b"/></pattern><pattern id="switchPattern" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#7c3aed"/><path d="M3 0v6" stroke="#c4b5fd"/></pattern></defs><rect width={width} height={height} fill="transparent"/>{result.segments.map((s,i)=>{const x=s.start/max*(width-24)+12,w=(Math.min(s.end,time)-s.start)/max*(width-24),full=(s.end-s.start)/max*(width-24),p=result.processes.find(p=>p.pid===s.pid);return <g key={i}>{w>0&&<rect x={x} y={compact?12:24} width={Math.max(w,1)} height={compact?52:80} rx="5" fill={s.kind==='idle'?'url(#idlePattern)':s.kind==='switch'?'url(#switchPattern)':p?.color} opacity={selected&&s.pid!==selected?.45:1} stroke={selected===s.pid?'currentColor':'none'} strokeWidth="2" onClick={()=>s.pid&&onSelect?.(s.pid)} onKeyDown={e=>{if(s.pid&&(e.key==="Enter"||e.key===" ")){e.preventDefault();onSelect?.(s.pid)}}} tabIndex={s.pid&&onSelect?0:undefined} role={s.pid&&onSelect?"button":undefined} aria-label={s.pid?`Chọn ${s.pid} từ ${fmt(s.start)} đến ${fmt(s.end)}`:undefined} style={{cursor:s.pid&&onSelect?'pointer':'default'}}><title>{s.kind==='run'?`${s.pid} · ${fmt(s.start)}–${fmt(s.end)} · duration ${fmt(s.end-s.start)} · AT ${fmt(p?.arrival??0)} · Q${(s.queue??0)+1} · ${s.decision} · ${s.endReason} · remaining ${fmt(s.remainingAfter??0)}`:s.kind==='idle'?'CPU idle':'Context switch'}</title></rect>}{full>38&&w>32&&<text x={x+Math.min(w,full)/2} y={compact?44:71} textAnchor="middle" fill={s.kind==='run'?'#08101f':'#fff'} fontFamily="JetBrains Mono, monospace" fontWeight="bold" fontSize={compact?16:20} pointerEvents="none">{s.pid??(s.kind==='idle'?'IDLE':'CS')}</text>}{x<width-52&&(i===0||(s.start-result.segments[i-1].start)/max*(width-24)>40)&&<text x={x} y={compact?94:136} fill="currentColor" fontFamily="JetBrains Mono, monospace" fontSize="16">{fmt(s.start)}</text>}</g>})}<text x={width-14} y={compact?94:136} fill="currentColor" textAnchor="end" fontFamily="JetBrains Mono, monospace" fontSize="16">{fmt(max)}</text>{time<=max&&<line x1={time/max*(width-24)+12} x2={time/max*(width-24)+12} y1="4" y2={height-5} stroke="#22D3EE" strokeWidth="2"/>}</svg></div>{!compact&&<div className="gantt-actions"><button className="text-button" onClick={exportSvg}><Download size={14}/> SVG</button><button className="text-button" onClick={exportPng}><Download size={14}/> PNG</button><button className="text-button" onClick={()=>svg.current?.requestFullscreen()}><Maximize2 size={14}/> Fullscreen</button></div>}</div>}
-function Stat({label,value,hint}:{label:string;value:string;hint?:string}){return <div className="stat"><span>{label}</span><strong>{value}</strong>{hint&&<small>{hint}</small>}</div>}
-function ProcessCard({p,remaining,selected,onClick}:{p:ProcessInput;remaining:number;selected:boolean;onClick:()=>void}){return <motion.button layout layoutId={`process-${p.pid}`} className={`process-card ${selected?'selected':''}`} onClick={onClick} style={{'--process':p.color} as CSSProperties}><span className="process-dot"/><span className="process-name">{p.pid}</span><small>AT {fmt(p.arrival)} · BT {fmt(p.burst)}</small><span className="progress"><i style={{transform:`scaleX(${Math.max(0,1-remaining/p.burst)})`}}/></span></motion.button>}
-function App(){const reduced=useReducedMotion();const [module,setModule]=useState<Module>(()=>getStored('oslab-module','cpu')),[sidebarCollapsed,setSidebarCollapsed]=useState(false),[page,setPage]=useState<Page>('simulator'),[theme,setTheme]=useState<Theme>(()=>getStored('oslab-theme','dark')),[processes,setProcesses]=useState<ProcessInput[]>(()=>normalizeProcesses(getStored('oslab-processes',sample))),[config,setConfig]=useState<SchedulerConfig>(()=>normalizeConfig(getStored('oslab-config',defaultConfig))),[result,setResult]=useState<SimulationResult|null>(null),[time,setTime]=useState(0),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(1),[mode,setMode]=useState<Mode>('animation'),[selected,setSelected]=useState<string>(),[scale,setScale]=useState(1),[showCode,setShowCode]=useState(false),[showLog,setShowLog]=useState(true),[showFormula,setShowFormula]=useState(false),[hideAnswers,setHideAnswers]=useState(false),[formula,setFormula]=useState<string>(),[notice,setNotice]=useState(''),[compareSet,setCompareSet]=useState<Algorithm[]>(ALGORITHMS),[compareView,setCompareView]=useState<'table'|'chart'>('table'),[metric,setMetric]=useState<'awt'|'atat'|'art'|'utilization'|'throughput'|'switches'>('awt'),[sortKey,setSortKey]=useState<'awt'|'atat'|'art'|'utilization'|'throughput'|'switches'>('awt'),[sortAsc,setSortAsc]=useState(true),[history,setHistory]=useState<HistoryItem[]>(()=>getStoredList<HistoryItem>('oslab-history')),[saved,setSaved]=useState<{name:string;processes:ProcessInput[];config:SchedulerConfig}[]>(()=>getStoredList<{name:string;processes:ProcessInput[];config:SchedulerConfig}>('oslab-scenarios')),[practice,setPractice]=useState({ct:'',tat:'',wt:'',rt:''}),[practiceChecked,setPracticeChecked]=useState(false),[practiceOrder,setPracticeOrder]=useState('');const importRef=useRef<HTMLInputElement>(null),clockRef=useRef(0);useEffect(()=>{window.scrollTo(0,0)},[page]);useEffect(()=>{clockRef.current=time},[time]);useEffect(()=>{localStorage.setItem("oslab-history",JSON.stringify(history))},[history]);
- useEffect(()=>{localStorage.setItem('oslab-theme',JSON.stringify(theme));document.documentElement.dataset.theme=theme},[theme]);useEffect(()=>{localStorage.setItem('oslab-processes',JSON.stringify(processes));localStorage.setItem('oslab-config',JSON.stringify(config));setTime(0);setPlaying(false);setResult(null)},[processes,config]);useEffect(()=>{localStorage.setItem('oslab-scenarios',JSON.stringify(saved))},[saved]);useEffect(()=>{if(!notice)return;const id=setTimeout(()=>setNotice(''),4000);return()=>clearTimeout(id)},[notice]);
- const issues=useMemo(()=>validateDetailed(processes,config),[processes,config]);const errors=useMemo(()=>issues.map(issue=>issue.message),[issues]);const compareErrors=useMemo(()=>page==='comparison'?compareSet.flatMap(algorithm=>validateDetailed(processes,{...config,algorithm}).map(issue=>`${LABELS[algorithm]}: ${issue.message}`)):[],[page,compareSet,processes,config]);const comparison=useMemo(()=>{if(page!=='comparison'||compareErrors.length)return[];return compareSet.map(algorithm=>{try{return schedule(processes,{...config,algorithm})}catch{return null}}).filter((v):v is SimulationResult=>v!==null)},[page,processes,config,compareSet,compareErrors]);const duration=result?.metrics.elapsed??0;useEffect(()=>{if(!playing||!result||mode==='instant')return;let last=performance.now();let frame=0;const tick=(now:number)=>{const delta=(now-last)/1000*speed*2;last=now;const next=Math.min(duration,clockRef.current+delta);clockRef.current=next;setTime(next);if(next>=duration){setPlaying(false);return}frame=requestAnimationFrame(tick)};frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame)},[playing,result,mode,speed,duration]);const snapshot=useMemo(()=>result?snapshotAt(time,result.processes,result.segments,result.events,config):null,[result,time,config]);const activeEvent=result?.events.filter(e=>e.time<=time+1e-8).at(-1);const times=result?[0,...new Set(result.segments.flatMap(s=>[s.start,s.end]))].sort((a,b)=>a-b):[0];const step=(direction:number)=>{setPlaying(false);if(!result)return;const target=direction>0?times.find(t=>t>time+1e-7):[...times].reverse().find(t=>t<time-1e-7);setTime(target??(direction>0?duration:0))};
- useEffect(()=>{const handle=(event:KeyboardEvent)=>{if(event.ctrlKey||event.metaKey||event.altKey||!result||event.target instanceof HTMLElement&&event.target.closest('input,textarea,select,button,[contenteditable]'))return;const boundaries=[0,...new Set(result.segments.flatMap(segment=>[segment.start,segment.end]))].sort((a,b)=>a-b);if(event.code==='Space'){event.preventDefault();if(mode==='animation'){if(time>=duration)setTime(0);setPlaying(value=>!value)}else if(mode==='step')setTime(boundaries.find(value=>value>time+1e-7)??duration);else setTime(duration)}else if(event.key==='ArrowRight'){event.preventDefault();setPlaying(false);setTime(boundaries.find(value=>value>time+1e-7)??duration)}else if(event.key==='ArrowLeft'){event.preventDefault();setPlaying(false);setTime([...boundaries].reverse().find(value=>value<time-1e-7)??0)}else if(event.key==='Home'){event.preventDefault();setPlaying(false);setTime(0)}else if(event.key==='End'){event.preventDefault();setPlaying(false);setTime(duration)}};window.addEventListener('keydown',handle);return()=>window.removeEventListener('keydown',handle)},[result,mode,time,duration]);
- const update=(i:number,key:keyof ProcessInput,value:string)=>setProcesses(old=>old.map((p,j)=>j===i?{...p,[key]:key==='pid'||key==='color'?value:Number(value)}:p));const addProcess=(copy?:ProcessInput)=>{const n=Math.max(0,...processes.map(p=>Number(p.pid.match(/^P(\d+)$/)?.[1]??0)))+1;setProcesses(p=>[...p,{...(copy??{arrival:0,burst:3,priority:n,queue:0,nice:0,color:colors[(n-1)%colors.length]}),pid:`P${n}`,color:colors[(n-1)%colors.length]}])};const loadScenario=(s:typeof scenarios[number])=>{setProcesses(s.processes.map(p=>({...p})));setConfig(c=>({...c,...s.config,algorithm:s.algorithm}));setPage('simulator');setNotice(`Đã nạp: ${s.title}`)};const exportData=(kind:'json'|'csv')=>{if(kind==='json')saveFile('cpu-processes.json',JSON.stringify({processes,config},null,2),'application/json');else saveFile('cpu-processes.csv',['pid,arrival,burst,priority,queue,nice,color',...processes.map(p=>[p.pid,p.arrival,p.burst,p.priority,p.queue,p.nice,p.color].join(','))].join('\n'),'text/csv')};const parseRows=(text:string)=>{try{let rows:ProcessInput[];if(text.trim().startsWith('{')||text.trim().startsWith('[')){const data=JSON.parse(text);rows=normalizeProcesses(Array.isArray(data)?data:data.processes);if(!Array.isArray(data)&&data.config)setConfig(normalizeConfig(data.config));}else{const lines=text.trim().split(/\r?\n/).map(line=>line.split(/[\t,]/).map(v=>v.trim()));const header=lines[0].some(x=>Number.isNaN(Number(x))&&x.toLowerCase().includes('pid'));const values=header?lines.slice(1):lines;rows=values.map((r,i)=>({pid:r[0]||`P${i+1}`,arrival:Number(r[1]??0),burst:Number(r[2]??1),priority:Number(r[3]??i+1),queue:Number(r[4]??0),nice:Number(r[5]??0),color:r[6]||colors[i%colors.length]}));}if(!Array.isArray(rows)||!rows.length)throw Error();setProcesses(rows);setNotice(`Đã nhập ${rows.length} tiến trình.`)}catch{setNotice('Không đọc được dữ liệu. Dùng JSON hoặc CSV với cột PID, AT, BT.')}};const saveHistory=()=>{if(!result)return;setHistory(h=>[{at:new Date().toLocaleString("vi-VN"),algorithm:config.algorithm,awt:result.metrics.awt,atat:result.metrics.atat,art:result.metrics.art,elapsed:result.metrics.elapsed,processCount:processes.length},...h].slice(0,20));setNotice("Đã lưu kết quả vào lịch sử.")};const saveScenario=()=>{const name=prompt('Tên bộ dữ liệu:',`Scenario ${saved.length+1}`);if(name){setSaved(s=>[...s,{name,processes,config}]);setNotice('Đã lưu scenario.')}};
- const inputIssue=(row:number,field:string)=>issues.find(issue=>issue.row===row&&issue.field===field)?.message;const configIssue=(field:string,queue?:number)=>issues.find(issue=>issue.row===undefined&&issue.field===field&&issue.queue===queue)?.message;const runSimulation=()=>{if(errors.length){setNotice(errors[0]);return}try{const computed=schedule(processes,config);setResult(computed);setTime(mode==='instant'?computed.metrics.elapsed:0);setPlaying(mode==='animation');setFormula(undefined);setPractice({ct:'',tat:'',wt:'',rt:''});setPracticeOrder('');setPracticeChecked(false);setNotice('Đã tính toán từ dữ liệu hiện tại.')}catch(error){setResult(null);setNotice(error instanceof Error?error.message:'Không thể mô phỏng.')}};const moveProcess=(from:number,to:number)=>{if(to<0||to>=processes.length)return;setProcesses(old=>{const next=[...old];next.splice(to,0,next.splice(from,1)[0]);return next})};const setAlgorithm=(algorithm:Algorithm)=>setConfig(c=>({...c,algorithm}));const changeConfig=(key:keyof SchedulerConfig,value:unknown)=>setConfig(c=>({...c,[key]:value}));const showPriority=config.algorithm==='priority'||config.algorithm==='mlq';const showQueue=config.algorithm==='mlq';const showNice=config.algorithm==='cfs';
- return <div className={'app app-shell '+(module==='memory'?'os-memory':'')}><a href="#main" className="skip-link">Skip to content</a><aside className={'module-sidebar '+(sidebarCollapsed?'collapsed':'')}><div className="sidebar-brand"><span className="brand-mark"><Activity size={20}/></span>{!sidebarCollapsed&&<span><b>OS Visualizer</b><small>Operating System Lab</small></span>}</div><div className="sidebar-label">{!sidebarCollapsed&&'WORKSPACE'}</div><LayoutGroup id="os-modules">{([{id:'cpu',label:'CPU Scheduling',Icon:Cpu},{id:'memory',label:'Page Replacement',Icon:MemoryStick}] as const).map(({id,label,Icon})=><button key={id} className={'module-link '+(module===id?'active':'')} onClick={()=>{setModule(id);localStorage.setItem('oslab-module',JSON.stringify(id));}} aria-current={module===id?'page':undefined} title={sidebarCollapsed?label:undefined}><Icon size={19}/>{!sidebarCollapsed&&<span>{label}</span>}{module===id&&<motion.i layoutId="module-indicator" className="module-indicator"/>}</button>)}</LayoutGroup><button className="sidebar-collapse" onClick={()=>setSidebarCollapsed(v=>!v)} aria-label={sidebarCollapsed?'Expand sidebar':'Collapse sidebar'}>{sidebarCollapsed?<ChevronRight size={18}/>:<ChevronLeft size={18}/>} {!sidebarCollapsed&&<span>Collapse</span>}</button></aside><div className="app-content"><header className="topbar"><button className="brand" onClick={()=>{setModule('cpu');setPage('overview')}} aria-label="Về tổng quan"><span className="brand-mark"><Activity size={20}/></span><span><b>OS<span> LAB</span></b><small>OPERATING SYSTEM LAB</small></span></button><nav aria-label="Điều hướng chính">{([['overview','Tổng quan',Activity],['simulator','Mô phỏng',Workflow],['comparison','So sánh',BarChart3],['library','Thư viện',BookOpen],['practice','Luyện tập',FlaskConical]] as const).map(([id,label,Icon])=><button key={id} className={page===id?'nav active':'nav'} onClick={()=>setPage(id)} aria-current={page===id?'page':undefined}><Icon size={17} aria-hidden="true"/><span>{label}</span></button>)}</nav><div className="theme-switch" aria-label="Giao diện">{([['light',Sun],['dark',Moon],['system',Settings2]] as const).map(([id,Icon])=><button key={id} className={theme===id?'active':''} onClick={()=>setTheme(id)} aria-label={`Giao diện ${id}`} aria-pressed={theme===id}><Icon size={16}/></button>)}</div></header><main id="main" tabIndex={-1}><AnimatePresence mode="wait"><motion.div key={module==='memory'?'page-replacement':page} initial={reduced?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} exit={reduced?undefined:{opacity:0,y:-8}} transition={{duration:.22}}>{module==='memory'?<PageReplacement/>:<>
- {page==='overview'&&<><div className="page-title"><h1>Thuật toán</h1><button className="secondary" onClick={()=>setPage('simulator')}><Play size={18}/> Mở mô phỏng</button></div><section className="algo-grid">{ALGORITHMS.map(a=><div key={a} className="panel algorithm-item"><button className="algorithm-open" onClick={()=>{setAlgorithm(a);setPage('simulator')}}><h2>{LABELS[a]}</h2><ChevronRight size={20}/></button><details className="algorithm-help"><summary>Nguyên lý</summary><p>{lesson[a].idea}</p></details></div>)}</section></>}
- {page==='simulator'&&<><div className="page-title"><div><h1>Mô phỏng CPU</h1><p className="workspace-context">{LABELS[config.algorithm]} <span>·</span> <span className="mono">{processes.length}</span> tiến trình</p></div><div className="run-actions"><button className="primary" onClick={runSimulation}><Play size={17}/> Run Simulation</button><span className="status-pill"><span className="live-dot"/> {playing?'ĐANG CHẠY':result&&time>=duration?'HOÀN THÀNH':result?'TẠM DỪNG':'CHƯA CHẠY'}</span></div></div><div className="workspace"><aside className="panel input-panel"><div className="panel-heading"><div><h2>Tiến trình</h2></div><button className="icon-btn" title="Thêm tiến trình" aria-label="Thêm tiến trình" onClick={()=>addProcess()}><Plus size={19}/></button></div><label className="field-label" htmlFor="algorithm">Thuật toán</label><select id="algorithm" value={config.algorithm} onChange={e=>setAlgorithm(e.target.value as Algorithm)}>{ALGORITHMS.map(a=><option key={a} value={a}>{LABELS[a]}</option>)}</select><label className="count-label">Số tiến trình<input type="number" min="1" max="100" value={processes.length} onChange={e=>setProcesses(old=>Array.from({length:Math.max(1,Math.min(100,Number(e.target.value)||1))},(_,i)=>old[i]??{pid:`P${i+1}`,arrival:0,burst:3,priority:i+1,queue:0,nice:0,color:colors[i%colors.length]}))}/></label><div className="process-editor"><table><thead><tr><th>PID</th><th><abbr title="Arrival Time">AT</abbr></th><th><abbr title="Burst Time">BT</abbr></th>{showPriority&&<th>PRI</th>}{showQueue&&<th>Q</th>}{showNice&&<th>NICE</th>}<th aria-label="Hành động"/></tr></thead><tbody>{processes.map((p,i)=><Fragment key={`${p.pid}-${i}`}><tr draggable onDragStart={e=>e.dataTransfer.setData('text/plain',String(i))} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const from=Number(e.dataTransfer.getData('text/plain'));if(Number.isInteger(from)&&from!==i)setProcesses(old=>{const next=[...old];next.splice(i,0,next.splice(from,1)[0]);return next})}} className={selected===p.pid?'highlight':''}><td><span className="pid-cell"><input aria-label={`Màu ${p.pid}`} type="color" value={p.color} onChange={e=>update(i,'color',e.target.value)}/><input aria-label={`PID dòng ${i+1}`} aria-invalid={!!inputIssue(i,'pid')} aria-describedby={inputIssue(i,'pid')?`process-error-${i}`:undefined} value={p.pid} onChange={e=>update(i,'pid',e.target.value)}/></span></td><td><input aria-label={`AT ${p.pid}`} aria-invalid={!!inputIssue(i,'arrival')} aria-describedby={inputIssue(i,'arrival')?`process-error-${i}`:undefined} type="number" min="0" value={p.arrival} onChange={e=>update(i,'arrival',e.target.value)}/></td><td><input aria-label={`BT ${p.pid}`} aria-invalid={!!inputIssue(i,'burst')} aria-describedby={inputIssue(i,'burst')?`process-error-${i}`:undefined} type="number" min="0.01" step="any" value={p.burst} onChange={e=>update(i,'burst',e.target.value)}/></td>{showPriority&&<td><input aria-label={`Priority ${p.pid}`} aria-invalid={!!inputIssue(i,'priority')} aria-describedby={inputIssue(i,'priority')?`process-error-${i}`:undefined} type="number" value={p.priority} onChange={e=>update(i,'priority',e.target.value)}/></td>}{showQueue&&<td><select aria-label={`Queue ${p.pid}`} aria-invalid={!!inputIssue(i,'queue')} aria-describedby={inputIssue(i,'queue')?`process-error-${i}`:undefined} value={p.queue} onChange={e=>update(i,'queue',e.target.value)}>{config.queues.map((_,j)=><option key={j} value={j}>{j+1}</option>)}</select></td>}{showNice&&<td><input aria-label={`Nice ${p.pid}`} aria-invalid={!!inputIssue(i,'nice')} aria-describedby={inputIssue(i,'nice')?`process-error-${i}`:undefined} type="number" min="-20" max="19" value={p.nice} onChange={e=>update(i,'nice',e.target.value)}/></td>}<td><div className="row-actions"><button aria-label={`Đưa ${p.pid} lên`} title="Lên" disabled={i===0} onClick={()=>moveProcess(i,i-1)}><ArrowUp size={14}/></button><button aria-label={`Đưa ${p.pid} xuống`} title="Xuống" disabled={i===processes.length-1} onClick={()=>moveProcess(i,i+1)}><ArrowDown size={14}/></button><button aria-label={`Nhân bản ${p.pid}`} title="Nhân bản" onClick={()=>addProcess(p)}><Copy size={14}/></button><button aria-label={`Xóa ${p.pid}`} title="Xóa" onClick={()=>setProcesses(old=>old.filter((_,j)=>j!==i))}><Trash2 size={14}/></button></div></td></tr>{issues.some(issue=>issue.row===i)&&<tr className="inline-error-row"><td id={`process-error-${i}`} colSpan={4+Number(showPriority)+Number(showQueue)+Number(showNice)}>{issues.filter(issue=>issue.row===i).map((issue,j)=><span key={j} role="alert">{issue.message}</span>)}</td></tr>}</Fragment>)}</tbody></table></div><div className="input-actions"><button onClick={()=>addProcess()}><Plus size={15}/> Thêm</button><button onClick={()=>setProcesses(Array.from({length:4},(_,i)=>({pid:`P${i+1}`,arrival:Math.floor(Math.random()*7),burst:1+Math.floor(Math.random()*8),priority:1+Math.floor(Math.random()*5),queue:i%config.queues.length,nice:Math.floor(Math.random()*11)-5,color:colors[i]})))}><Shuffle size={15}/> Ngẫu nhiên</button><button onClick={()=>setProcesses(sample)}><RotateCcw size={15}/> Mẫu</button></div><div className="input-actions subtle"><button onClick={()=>importRef.current?.click()}><Upload size={15}/> Import</button><button onClick={()=>exportData('json')}><Download size={15}/> JSON</button><button onClick={()=>exportData('csv')}><Download size={15}/> CSV</button><button onClick={()=>{setProcesses([]);setNotice('Đã xóa toàn bộ tiến trình.')}}><Trash2 size={15}/> Reset</button></div><input ref={importRef} hidden type="file" accept=".json,.csv,.txt" onChange={async e=>{const file=e.target.files?.[0];if(file)parseRows(await file.text());e.target.value=''}}/><textarea className="paste-box" aria-label="Dán dữ liệu từ Excel" placeholder="Dán bảng từ Excel: PID, AT, BT…" onPaste={e=>{const text=e.clipboardData.getData('text');if(text.includes('\t')||text.includes('\n')){e.preventDefault();parseRows(text)}}}/>{errors.length>0&&<div role="alert" className="error-box">{errors.slice(0,4).map((e,i)=><p key={i}>{e}</p>)}</div>}<details className="config-details" open><summary><Settings2 size={16}/> Cấu hình thuật toán</summary><div className="config-fields">{config.algorithm==='rr'&&<label>Time Quantum<input type="number" min="0.01" step="any" value={config.quantum} onChange={e=>changeConfig('quantum',Number(e.target.value))} aria-invalid={!!configIssue('quantum')}/>{configIssue('quantum')&&<small className='inline-field-error' role='alert'>{configIssue('quantum')}</small>}</label>}{config.algorithm==='rr'&&<label>Đúng ranh giới quantum<select value={config.rrArrivalsFirst?'arrivals':'requeue'} onChange={e=>changeConfig('rrArrivalsFirst',e.target.value==='arrivals')}><option value='arrivals'>Tiến trình mới trước</option><option value='requeue'>Tiến trình cũ trước</option></select></label>}{config.algorithm==='priority'&&<><label>Chế độ<select value={config.priorityPreemptive?'preemptive':'non'} onChange={e=>changeConfig('priorityPreemptive',e.target.value==='preemptive')}><option value="preemptive">Preemptive</option><option value="non">Non-preemptive</option></select></label><label>Ưu tiên cao hơn<select value={config.lowerPriorityIsHigher?'lower':'higher'} onChange={e=>changeConfig('lowerPriorityIsHigher',e.target.value==='lower')}><option value="lower">Số nhỏ hơn</option><option value="higher">Số lớn hơn</option></select></label><label>Aging interval (0 = tắt)<input type="number" min="0" value={config.agingInterval} onChange={e=>changeConfig('agingInterval',Number(e.target.value))}/></label></>}{(config.algorithm==='srtf'||config.algorithm==='priority')&&<label>Khi hòa điểm ưu tiên<select value={config.preferCurrentOnTie?'current':'arrival'} onChange={e=>changeConfig('preferCurrentOnTie',e.target.value==='current')}><option value='current'>Giữ tiến trình đang chạy</option><option value='arrival'>Theo AT và thứ tự nhập</option></select></label>}{(config.algorithm==='mlq'||config.algorithm==='mlfq')&&<><label>Số hàng đợi<input type="number" min="1" max="8" value={config.queues.length} onChange={e=>{const n=Math.max(1,Math.min(8,Number(e.target.value)));setConfig(c=>({...c,queues:Array.from({length:n},(_,i)=>c.queues[i]??{name:`Queue ${i+1}`,policy:'rr',quantum:2**(i+1),share:1})}));setProcesses(ps=>ps.map(p=>({...p,queue:Math.min(p.queue,n-1)})))}}/></label>{config.algorithm==='mlq'&&<label>Giữa các hàng đợi<select value={config.mlqMode} onChange={e=>changeConfig('mlqMode',e.target.value)}><option value="fixed">Fixed Priority</option><option value="sharing">Time Sharing</option></select></label>}{config.algorithm==='mlfq'&&<label>Priority Boost (0 = tắt)<input type="number" min="0" value={config.boostInterval} onChange={e=>changeConfig('boostInterval',Number(e.target.value))}/></label>}{config.queues.map((q,i)=><div className="queue-config" key={i}><strong>Q{i+1}</strong><input aria-label={`Tên Q${i+1}`} value={q.name} onChange={e=>setConfig(c=>({...c,queues:c.queues.map((v,j)=>j===i?{...v,name:e.target.value}:v)}))}/>{config.algorithm==='mlq'&&<select aria-label={`Policy Q${i+1}`} value={q.policy} onChange={e=>setConfig(c=>({...c,queues:c.queues.map((v,j)=>j===i?{...v,policy:e.target.value as typeof q.policy}:v)}))}>{['fcfs','sjf','rr','priority'].map(v=><option key={v}>{v}</option>)}</select>}{config.algorithm==='mlq'&&config.mlqMode==='sharing'&&<input aria-label={`Share Q${i+1}`} title="CPU share của hàng đợi" type="number" min="0.01" step="any" value={q.share} onChange={e=>setConfig(c=>({...c,queues:c.queues.map((v,j)=>j===i?{...v,share:Number(e.target.value)}:v)}))}/>}<input aria-label={`Quantum Q${i+1}`} type="number" min="0.01" step="any" value={q.quantum} onChange={e=>setConfig(c=>({...c,queues:c.queues.map((v,j)=>j===i?{...v,quantum:Number(e.target.value)}:v)}))}/></div>)}</>}{config.algorithm==='cfs'&&<><label>Target Latency<input type="number" min="0.01" step="any" value={config.targetLatency} onChange={e=>changeConfig('targetLatency',Number(e.target.value))}/></label><label>Minimum Granularity<input type="number" min="0.01" step="any" value={config.minGranularity} onChange={e=>changeConfig('minGranularity',Number(e.target.value))}/></label></>}<label>Context Switch Overhead<input type="number" min="0" step="any" value={config.contextSwitch} onChange={e=>changeConfig('contextSwitch',Number(e.target.value))} aria-invalid={!!configIssue('contextSwitch')}/>{configIssue('contextSwitch')&&<small className='inline-field-error' role='alert'>{configIssue('contextSwitch')}</small>}</label></div>{issues.some(issue=>issue.row===undefined&&issue.field!=='quantum'&&issue.field!=='contextSwitch')&&<div className="config-errors" role="alert">{issues.filter(issue=>issue.row===undefined&&issue.field!=='quantum'&&issue.field!=='contextSwitch').map((issue,i)=><small key={i}>{issue.message}</small>)}</div>}</details><div className="scenario-save"><button onClick={saveScenario}><Save size={15}/> Lưu scenario</button>{saved.length>0&&<select aria-label="Nạp scenario đã lưu" value="" onChange={e=>{const s=saved[Number(e.target.value)];if(s){setProcesses(normalizeProcesses(s.processes));setConfig(normalizeConfig(s.config));setNotice(`Đã nạp ${s.name}`)}}}><option value="">Scenario đã lưu…</option>{saved.map((s,i)=><option key={i} value={i}>{s.name}</option>)}</select>}</div></aside><div className="main-column"><section className="panel live-panel"><div className="panel-heading"><div><h2>CPU Core <span className="mono muted">t = {fmt(time)}</span></h2></div><span className="core-status">{snapshot?.running?'BUSY':'IDLE'}</span></div>{result&&snapshot?<LayoutGroup><div className="system-grid"><div className="system-zone"><h3>Incoming <span>{snapshot.incoming.length}</span></h3><div className="card-stack">{snapshot.incoming.map(pid=>{const p=result.processes.find(p=>p.pid===pid)!;return <ProcessCard key={pid} p={p} remaining={snapshot.remaining[pid]} selected={selected===pid} onClick={()=>setSelected(pid)}/>})}</div></div><div className="system-zone ready-zone"><h3>Ready Queue <span>{snapshot.ready.length}</span></h3>{(config.algorithm==='mlq'||config.algorithm==='mlfq')?config.queues.map((q,i)=><div className="queue-tier" key={i}><small>Q{i+1} · {q.name}</small><div className="card-stack">{snapshot.ready.filter(pid=>snapshot.queues[pid]===i).map(pid=>{const p=result.processes.find(p=>p.pid===pid)!;return <ProcessCard key={pid} p={p} remaining={snapshot.remaining[pid]} selected={selected===pid} onClick={()=>setSelected(pid)}/>})}</div></div>):<div className="card-stack">{snapshot.ready.map(pid=>{const p=result.processes.find(p=>p.pid===pid)!;return <ProcessCard key={pid} p={p} remaining={snapshot.remaining[pid]} selected={selected===pid} onClick={()=>setSelected(pid)}/>})}</div>}</div><div className={`cpu-core ${snapshot.running?'busy':''}`} style={{'--core':result.processes.find(p=>p.pid===snapshot.running)?.color??'#475569'} as CSSProperties}><div className="chip-pins"><Activity size={36}/><strong>{snapshot.running??'CPU IDLE'}</strong><small>{snapshot.running?`${fmt(snapshot.remaining[snapshot.running])} REMAINING`:'WAITING FOR PROCESS'}</small>{snapshot.running&&<ProcessCard p={result.processes.find(p=>p.pid===snapshot.running)!} remaining={snapshot.remaining[snapshot.running]} selected={selected===snapshot.running} onClick={()=>setSelected(snapshot.running)}/>}</div></div><div className="system-zone completed-zone"><h3>Completed <span>{snapshot.completed.length}</span></h3><div className="card-stack">{snapshot.completed.map(pid=>{const p=result.processes.find(p=>p.pid===pid)!;return <motion.div layoutId={`process-${pid}`} className="completed-card" key={pid}><span style={{color:p.color}}>{pid}</span><Check size={16}/></motion.div>})}</div></div></div></LayoutGroup>:<p className="empty">Chọn Run Simulation để bắt đầu.</p>}{config.algorithm==='cfs'&&snapshot&&result&&<div className="vruntime"><strong>Run Queue · vruntime</strong>{result.processes.filter(p=>p.arrival<=time&&snapshot.remaining[p.pid]>0).map(p=><div key={p.pid}><span>{p.pid} · weight {fmt(1024/Math.pow(1.25,p.nice))}</span><i style={{width:`${Math.min(100,snapshot.vruntime[p.pid]*4)}%`,background:p.color}}/><b>{fmt(snapshot.vruntime[p.pid])}</b></div>)}</div>}</section><section className="panel controls"><div className="control-top"><span className="eyebrow">SIMULATION CONTROLS</span><div className="mode-switch">{([['instant','Instant'],['animation','Animation'],['step','Step by step']] as const).map(([id,label])=><button key={id} className={btn(mode===id)} aria-pressed={mode===id} onClick={()=>{setMode(id);setPlaying(false);if(id==='instant')setTime(duration)}}>{label}</button>)}</div></div><div className="transport"><button disabled={!result} aria-label="Về đầu" onClick={()=>{setPlaying(false);setTime(0)}}><ChevronsLeft/></button><button disabled={!result} aria-label="Bước trước" onClick={()=>step(-1)}><ChevronLeft/></button><button disabled={!result} className="play-button" aria-label={playing?'Tạm dừng':'Phát'} onClick={()=>{if(mode==='instant')setTime(duration);else if(mode==='step')step(1);else{if(time>=duration)setTime(0);setPlaying(!playing)}}}>{playing?<Pause/>:<Play/>}</button><button disabled={!result} aria-label="Bước tiếp" onClick={()=>step(1)}><ChevronRight/></button><button disabled={!result} aria-label="Đến cuối" onClick={()=>{setPlaying(false);setTime(duration)}}><ChevronsRight/></button><button disabled={!result} aria-label="Dừng" onClick={()=>{setPlaying(false);setTime(0)}}><Square size={19}/></button><button disabled={!result} aria-label="Khởi động lại" onClick={()=>{setTime(0);setPlaying(mode==='animation')}}><RotateCcw size={18}/></button><span className="time-readout">{fmt(time)} <i>/</i> {fmt(duration)}</span><select disabled={!result} aria-label="Tốc độ phát" value={speed} onChange={e=>setSpeed(Number(e.target.value))}>{[.25,.5,1,2,4,8].map(v=><option key={v} value={v}>{v}×</option>)}</select></div><input disabled={!result} className="scrubber" aria-label="Tua timeline" type="range" min="0" max={duration||1} step="0.01" value={Math.min(time,duration)} onChange={e=>{setPlaying(false);setTime(Number(e.target.value))}}/></section><section className="panel gantt-panel"><div className="panel-heading"><div><h2>Gantt Timeline</h2></div><div className="zoom-actions"><button onClick={()=>setScale(s=>Math.max(.5,s/1.3))} aria-label="Thu nhỏ">−</button><span>{Math.round(scale*100)}%</span><button onClick={()=>setScale(s=>Math.min(4,s*1.3))} aria-label="Phóng to">+</button><button onClick={()=>setScale(1)}>Fit</button></div></div>{result?<Gantt result={result} time={time} selected={selected} onSelect={setSelected} scale={scale}/>:<div className="gantt-empty"><Workflow size={28} aria-hidden="true"/><p>Chạy mô phỏng để xem timeline.</p></div>}<div className="legend"><span><i className="legend-idle"/> CPU Idle</span><span><i className="legend-switch"/> Context Switch</span><span><i className="legend-run"/> Process Run</span></div></section></div></div>{result&&<><section className="metrics-grid"><Stat label="AWT" value={fmt(result.metrics.awt)} hint="Waiting · đơn vị thời gian"/><Stat label="ATAT" value={fmt(result.metrics.atat)} hint="Turnaround · đơn vị thời gian"/><Stat label="ART" value={fmt(result.metrics.art)} hint="Response · đơn vị thời gian"/><Stat label="CPU UTILIZATION" value={`${fmt(result.metrics.utilization)}%`} hint={`${fmt(result.metrics.busy)} busy / ${fmt(result.metrics.elapsed)} elapsed`}/><Stat label="THROUGHPUT" value={fmt(result.metrics.throughput)} hint="process / time unit"/><Stat label="CONTEXT SWITCHES" value={fmt(result.metrics.switches)} hint={`${fmt(result.metrics.switchTime)} overhead`}/></section><div className="detail-grid"><section className="panel result-panel"><div className="panel-heading"><div><h2>Bảng kết quả</h2></div><div className="panel-actions"><button className="text-button" onClick={()=>setHideAnswers(!hideAnswers)}>{hideAnswers?'Hiện':'Ẩn'} đáp án</button><button className="text-button" aria-expanded={showFormula} onClick={()=>setShowFormula(!showFormula)}>Công thức</button><button className="text-button" onClick={saveHistory}><Save size={15}/> Lưu kết quả</button><button className="text-button" onClick={()=>{const rows=result.processes.map(p=>[p.pid,p.arrival,p.burst,p.firstStart,p.completion,p.turnaround,p.waiting,p.response].join(','));saveFile('cpu-results.csv',['PID,AT,BT,First Start,CT,TAT,WT,RT',...rows].join('\n'),'text/csv')}}><Download size={15}/> CSV</button><button className="text-button" onClick={()=>saveFile("cpu-simulation.json",JSON.stringify({input:processes,config,result},null,2),"application/json")}><Download size={15}/> JSON</button><button className="text-button" onClick={()=>{const rows=result.processes.map(p=>[p.pid,p.arrival,p.burst,p.firstStart,p.completion,p.turnaround,p.waiting,p.response].join("\t"));void navigator.clipboard.writeText(["PID\tAT\tBT\tFirst\tCT\tTAT\tWT\tRT",...rows].join("\n")).then(()=>setNotice("Đã sao chép bảng kết quả."))}}><Copy size={15}/> Copy</button><button className="text-button" onClick={()=>window.print()}><Printer size={15}/> In</button></div></div><div className="table-scroll"><table className="results-table"><thead><tr>{['PID','AT','BT',...(showPriority?['PRI']:[]),'FIRST','CT','TAT','WT','RT'].map(v=><th key={v}><abbr title={metricNames[v]??v}>{v}</abbr></th>)}</tr></thead><tbody>{result.processes.map(p=><tr key={p.pid} className={selected===p.pid?'highlight':''} onClick={()=>setSelected(p.pid)}><td><span className="pid-label"><i style={{background:p.color}}/>{p.pid}</span></td><td>{fmt(p.arrival)}</td><td>{fmt(p.burst)}</td>{showPriority&&<td>{p.priority}</td>}<td>{hideAnswers?'—':fmt(p.firstStart)}</td>{(['completion','turnaround','waiting','response'] as const).map(key=><td key={key}><button className="cell-button" onClick={e=>{e.stopPropagation();setSelected(p.pid);setShowFormula(true);setFormula(`${p.pid}: AT=${fmt(p.arrival)}, BT=${fmt(p.burst)}, First=${fmt(p.firstStart)}, CT=${fmt(p.completion)}. TAT = CT − AT = ${fmt(p.turnaround)}. WT = TAT − BT = ${fmt(p.waiting)}. RT = First − AT = ${fmt(p.response)}.`)}}>{hideAnswers?'—':fmt(p[key])}</button></td>)}</tr>)}</tbody></table></div>{showFormula&&<div className="formula-box">{formula??'Chọn một ô CT, TAT, WT hoặc RT để xem phép tính.'}</div>}{history.length>0&&<details className="history-list"><summary>Lịch sử mô phỏng ({history.length})</summary>{history.map((h,i)=><p key={i}>{h.at} · {LABELS[h.algorithm]} · {h.processCount} PID · AWT {fmt(h.awt)} · ART {fmt(h.art)}</p>)}</details>}</section><section className="panel log-panel"><div className="panel-heading"><div><h2>Execution Log</h2></div><div className="panel-actions"><button className="text-button" aria-expanded={showLog} onClick={()=>setShowLog(!showLog)}>{showLog?'Ẩn':'Hiện'} log</button><button className="text-button" aria-expanded={showCode} onClick={()=>setShowCode(!showCode)}>{showCode?'Ẩn':'Hiện'} code</button></div></div>{showLog&&<div className="event-log">{result.events.filter(e=>e.time<=time+1e-8).slice(-35).reverse().map((e,i)=><div className={`event ${e.type}`} key={`${e.time}-${i}`}><span className="event-time">t={fmt(e.time)}</span><div><b>{e.type.toUpperCase()}</b><p>{e.message}</p></div></div>)}</div>}{showCode&&<div className="pseudocode"><strong>PSEUDOCODE · {LABELS[config.algorithm]}</strong>{lesson[config.algorithm].pseudocode.map((line,i)=><div key={i} className={activeEvent?.line===i+1?'current':''}><span>{String(i+1).padStart(2,'0')}</span>{line}</div>)}</div>}</section></div></>}</>}
- {page==='comparison'&&<><div className="page-title"><div><h1>So sánh cùng dữ liệu</h1></div><button className="primary" onClick={()=>setPage('simulator')}><Settings2 size={17}/> Chỉnh dữ liệu</button></div><section className="panel compare-controls"><div className="algo-picks">{ALGORITHMS.map(a=><label key={a} className={compareSet.includes(a)?'picked':''}><input type="checkbox" checked={compareSet.includes(a)} onChange={e=>setCompareSet(s=>e.target.checked?[...s,a]:s.filter(x=>x!==a))}/>{LABELS[a]}</label>)}</div><div className="compare-toolbar"><button className="text-button" onClick={()=>setCompareSet(ALGORITHMS)}>Chọn tất cả</button><button className="text-button" onClick={()=>setCompareSet([])}>Bỏ chọn</button><label>Tiêu chí quan trọng<select value={metric} onChange={e=>setMetric(e.target.value as typeof metric)}>{[['awt','Waiting'],['atat','Turnaround'],['art','Response'],['utilization','CPU Utilization'],['throughput','Throughput'],['switches','Context Switches']].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label><div className="mode-switch"><button className={btn(compareView==='table')} onClick={()=>setCompareView('table')}>Bảng</button><button className={btn(compareView==='chart')} onClick={()=>setCompareView('chart')}>Biểu đồ</button></div></div></section>{compareErrors.length?<p role="alert" className="error-box">{compareErrors.slice(0,6).join(' ')}</p>:comparison.length===0?<p className="empty">Chọn ít nhất một thuật toán.</p>:<><div className="comparison-insight"><BarChart3/><div><strong>{winners(comparison,metric)}</strong><p>{comparisonSummary(comparison,metric)}</p></div></div>{compareView==='table'?<section className="panel"><div className="table-scroll"><table className="results-table compare-table"><thead><tr><th>ALGORITHM</th>{([['awt','AWT'],['atat','ATAT'],['art','ART'],['utilization','CPU %'],['throughput','THROUGHPUT'],['switches','SWITCHES']] as const).map(([key,label])=><th key={key}><button onClick={()=>{setSortAsc(sortKey===key?!sortAsc:true);setSortKey(key)}} aria-sort={sortKey===key?sortAsc?'ascending':'descending':undefined}>{label} {sortKey===key?(sortAsc?'↑':'↓'):''}</button></th>)}<th>MAX WT</th><th>ELAPSED</th></tr></thead><tbody>{[...comparison].sort((a,b)=>(a.metrics[sortKey]-b.metrics[sortKey])*(sortAsc?1:-1)).map(r=><tr key={r.algorithm}><td><b>{LABELS[r.algorithm]}</b></td>{(['awt','atat','art','utilization','throughput','switches'] as const).map(key=>{const best=key==='utilization'||key==='throughput'?Math.max(...comparison.map(x=>x.metrics[key])):Math.min(...comparison.map(x=>x.metrics[key]));return <td key={key} className={Math.abs(r.metrics[key]-best)<1e-7?'best':''}>{fmt(r.metrics[key])}{Math.abs(r.metrics[key]-best)<1e-7&&<Check size={13}/>}</td>})}<td>{fmt(r.metrics.maxWaiting)}</td><td>{fmt(r.metrics.elapsed)}</td></tr>)}</tbody></table></div></section>:<div className="chart-grid"><section className="panel chart-panel"><h2>Waiting · Turnaround · Response</h2><ResponsiveContainer width="100%" height={300}><BarChart data={comparison.map(r=>({name:LABELS[r.algorithm],AWT:r.metrics.awt,ATAT:r.metrics.atat,ART:r.metrics.art}))}><CartesianGrid strokeDasharray="3 3" stroke="#334155"/><XAxis dataKey="name" tick={{fill:'#94a3b8',fontSize:11}}/><YAxis tick={{fill:'#94a3b8'}}/><Tooltip/><Legend/><Bar dataKey="AWT" fill="#818CF8"/><Bar dataKey="ATAT" fill="#22D3EE"/><Bar dataKey="ART" fill="#A78BFA"/></BarChart></ResponsiveContainer></section><section className="panel chart-panel"><h2>{metric.toUpperCase()} theo thuật toán</h2><ResponsiveContainer width="100%" height={300}><BarChart data={comparison.map(r=>({name:LABELS[r.algorithm],value:r.metrics[metric]}))} layout="vertical"><CartesianGrid strokeDasharray="3 3" stroke="#334155"/><XAxis type="number" tick={{fill:'#94a3b8'}}/><YAxis type="category" dataKey="name" width={110} tick={{fill:'#94a3b8',fontSize:11}}/><Tooltip/><Bar dataKey="value">{comparison.map((_,i)=><Cell key={i} fill={colors[i%colors.length]}/>)}</Bar></BarChart></ResponsiveContainer></section></div>}{compareView==='chart'&&<ComparisonExtras results={comparison}/>}<section className="panel parallel-gantt"><div className="panel-heading"><div><h2>Gantt song song</h2></div></div>{comparison.map(r=><div className="compare-gantt" key={r.algorithm}><strong>{LABELS[r.algorithm]}</strong><Gantt result={r} time={r.metrics.elapsed} compact domainMax={Math.max(...comparison.map(x=>x.metrics.elapsed))}/></div>)}</section></>}</>}
- {page==='library'&&<><div className="page-title"><div><h1>Thư viện thuật toán</h1></div></div><div className="library-grid">{ALGORITHMS.map((a,i)=><article key={a} className="panel lesson-card"><span className="algo-number">0{i+1}</span><h2>{LABELS[a]}</h2><p>{lesson[a].idea}</p><h3>Quy trình</h3><ol>{lesson[a].pseudocode.map((line,i)=><li key={i}>{line}</li>)}</ol><div className="lesson-facts"><p><b>Ưu điểm</b> {lesson[a].strength}</p><p><b>Hạn chế</b> {lesson[a].weakness}</p><p><b>Ứng dụng</b> {lesson[a].use}</p></div><button className="text-button" onClick={()=>{setAlgorithm(a);setPage('simulator')}}>Thử mô phỏng <ChevronRight size={16}/></button></article>)}</div><p className="note">CFS là mô hình giáo dục dựa trên nguyên lý truyền thống; không phải bản sao chính xác của Linux Scheduler hiện đại.</p></>}
- {page==='practice'&&<><div className="page-title"><div><h1>Luyện tập theo tình huống</h1></div></div><div className="scenario-grid">{scenarios.map(s=><button className="panel scenario-card" key={s.title} onClick={()=>loadScenario(s)}><span className="eyebrow">{LABELS[s.algorithm]}</span><h2>{s.title}</h2><p>{s.description}</p><small>Mục tiêu: {s.goal}</small><span className="card-link">Nạp và mô phỏng <ChevronRight size={16}/></span></button>)}</div><WhatIf processes={processes} config={config}/>{result&&<section className="panel practice-panel"><div><span className="eyebrow">SELF CHECK</span><h2>Tự tính từng tiến trình</h2><p>Dùng bộ dữ liệu hiện tại với thuật toán {LABELS[result.algorithm]}. Nhập CT, TAT, WT, RT.</p><label>Tiến trình<select aria-label="Tiến trình luyện tập" value={selected&&result.processes.some(p=>p.pid===selected)?selected:result.processes[0].pid} onChange={e=>{setSelected(e.target.value);setPractice({ct:'',tat:'',wt:'',rt:''});setPracticeChecked(false)}}>{result.processes.map(p=><option key={p.pid} value={p.pid}>{p.pid}</option>)}</select></label></div><div className="practice-fields">{(['ct','tat','wt','rt'] as const).map(k=><label key={k}>{k.toUpperCase()}<input type="number" step="any" value={practice[k]} onChange={e=>{setPractice(p=>({...p,[k]:e.target.value}));setPracticeChecked(false)}}/></label>)}</div><label className="practice-order">Thứ tự các đoạn CPU (cách nhau bằng dấu phẩy)<input aria-label="Thứ tự CPU" placeholder="P1, P2, P1…" value={practiceOrder} onChange={e=>{setPracticeOrder(e.target.value);setPracticeChecked(false)}}/></label><button className="primary" onClick={()=>setPracticeChecked(true)}>Kiểm tra đáp án</button>{practiceChecked&&<div role="status" className="formula-box">{(['ct','tat','wt','rt'] as const).map(k=>{const p=result.processes.find(p=>p.pid===selected)??result.processes[0],answer=k==='ct'?p.completion:k==='tat'?p.turnaround:k==='wt'?p.waiting:p.response;return <p key={k}>{k.toUpperCase()}: {practice[k]!==''&&Math.abs(Number(practice[k])-answer)<1e-7?'Đúng':'Cần xem lại'} · đáp án {fmt(answer)}</p>})}<p>Thứ tự CPU: {orderCorrect(practiceOrder,result)?'Đúng':'Cần xem lại'} · đáp án {executionOrder(result).join(' → ')}</p><p>TAT = CT − AT; WT = TAT − BT; RT = First Start − AT.</p></div>}</section>}</>}
- </>}</motion.div></AnimatePresence></main><footer><span>OS Visualizer - Operating System Lab</span><span>Single core · one CPU burst · no I/O</span></footer>{notice&&<div className="toast" role="status">{notice}</div>}</div></div>}
+function Stat({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+}) {
+  return (
+    <div className="stat">
+      <span>{label}</span>
+      <strong>
+        <AnimatedValue value={value} />
+      </strong>
+      {hint && <small>{hint}</small>}
+    </div>
+  );
+}
+function AlgorithmIcon({ algorithm }: { algorithm: Algorithm }) {
+  const Icon = algorithmIcons[algorithm];
+  return (
+    <span className={`algorithm-icon icon-${algorithm}`}>
+      <Icon size={25} strokeWidth={1.6} aria-hidden="true" />
+    </span>
+  );
+}
+function LiveClock({
+  clock,
+  time,
+}: {
+  clock: import("motion/react").MotionValue<number>;
+  time: number;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(
+    () =>
+      clock.on("change", (value) => {
+        if (ref.current) ref.current.textContent = fmt(value);
+      }),
+    [clock],
+  );
+  return <span ref={ref}>{fmt(time)}</span>;
+}
+function App() {
+  const reduced = useReducedMotion();
+  const clock = useMotionValue(0);
+  const [module, setModule] = useState<Module>(() =>
+      getStored("oslab-module", "cpu"),
+    ),
+    [sidebarCollapsed, setSidebarCollapsed] = useState(false),
+    [page, setPage] = useState<Page>("simulator"),
+    [theme, setTheme] = useState<Theme>(() => getStored("oslab-theme", "dark")),
+    [processes, setProcesses] = useState<ProcessInput[]>(() =>
+      normalizeProcesses(getStored("oslab-processes", sample)),
+    ),
+    [config, setConfig] = useState<SchedulerConfig>(() =>
+      normalizeConfig(getStored("oslab-config", defaultConfig)),
+    ),
+    [result, setResult] = useState<SimulationResult | null>(null),
+    [lastResult, setLastResult] = useState<SimulationResult | null>(null),
+    [time, setViewTime] = useState(0),
+    [playing, setPlaying] = useState(false),
+    [speed, setSpeed] = useState(1),
+    [mode, setMode] = useState<Mode>("animation"),
+    [selected, setSelected] = useState<string>(),
+    [scale, setScale] = useState(1),
+    [showCode, setShowCode] = useState(false),
+    [showLog, setShowLog] = useState(true),
+    [showFormula, setShowFormula] = useState(false),
+    [hideAnswers, setHideAnswers] = useState(false),
+    [formula, setFormula] = useState<string>(),
+    [notice, setNotice] = useState(""),
+    [compareSet, setCompareSet] = useState<Algorithm[]>(ALGORITHMS),
+    [compareView, setCompareView] = useState<"table" | "chart">("table"),
+    [metric, setMetric] = useState<
+      "awt" | "atat" | "art" | "utilization" | "throughput" | "switches"
+    >("awt"),
+    [sortKey, setSortKey] = useState<
+      "awt" | "atat" | "art" | "utilization" | "throughput" | "switches"
+    >("awt"),
+    [sortAsc, setSortAsc] = useState(true),
+    [history, setHistory] = useState<HistoryItem[]>(() =>
+      getStoredList<HistoryItem>("oslab-history"),
+    ),
+    [saved, setSaved] = useState<
+      { name: string; processes: ProcessInput[]; config: SchedulerConfig }[]
+    >(() =>
+      getStoredList<{
+        name: string;
+        processes: ProcessInput[];
+        config: SchedulerConfig;
+      }>("oslab-scenarios"),
+    ),
+    [practice, setPractice] = useState({ ct: "", tat: "", wt: "", rt: "" }),
+    [practiceChecked, setPracticeChecked] = useState(false),
+    [practiceOrder, setPracticeOrder] = useState("");
+  const scrubberRef = useRef<HTMLInputElement>(null);
+  const importRef = useRef<HTMLInputElement>(null);
+  useEffect(
+    () =>
+      clock.on("change", (value) => {
+        if (scrubberRef.current) scrubberRef.current.value = String(value);
+      }),
+    [clock],
+  );
+  const setTime = useCallback(
+    (next: number) => {
+      clock.set(next);
+      setViewTime(next);
+    },
+    [clock],
+  );
+  const selectProcess = useCallback((pid: string) => setSelected(pid), []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [page]);
+  useEffect(() => {
+    localStorage.setItem("oslab-history", JSON.stringify(history));
+  }, [history]);
+  useEffect(() => {
+    localStorage.setItem("oslab-theme", JSON.stringify(theme));
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+  useEffect(() => {
+    localStorage.setItem("oslab-processes", JSON.stringify(processes));
+    localStorage.setItem("oslab-config", JSON.stringify(config));
+    setTime(0);
+    setPlaying(false);
+    setResult(null);
+  }, [processes, config, setTime]);
+  useEffect(() => {
+    localStorage.setItem("oslab-scenarios", JSON.stringify(saved));
+  }, [saved]);
+  useEffect(() => {
+    if (!notice) return;
+    const id = setTimeout(() => setNotice(""), 4000);
+    return () => clearTimeout(id);
+  }, [notice]);
+  const issues = useMemo(
+    () => validateDetailed(processes, config),
+    [processes, config],
+  );
+  const errors = useMemo(() => issues.map((issue) => issue.message), [issues]);
+  const compareErrors = useMemo(
+    () =>
+      page === "comparison"
+        ? compareSet.flatMap((algorithm) =>
+            validateDetailed(processes, { ...config, algorithm }).map(
+              (issue) => `${LABELS[algorithm]}: ${issue.message}`,
+            ),
+          )
+        : [],
+    [page, compareSet, processes, config],
+  );
+  const comparison = useMemo(() => {
+    if (page !== "comparison" || compareErrors.length) return [];
+    return compareSet
+      .map((algorithm) => {
+        try {
+          return schedule(processes, { ...config, algorithm });
+        } catch {
+          return null;
+        }
+      })
+      .filter((v): v is SimulationResult => v !== null);
+  }, [page, processes, config, compareSet, compareErrors]);
+  const duration = result?.metrics.elapsed ?? 0;
+  const times = useMemo(
+    () => (result ? result.snapshots.map((s) => s.time) : [0]),
+    [result],
+  );
+  const finishPlayback = useCallback(() => setPlaying(false), []);
+  useTimelinePlayback({
+    clock,
+    playing,
+    enabled: !!result && mode !== "instant",
+    speed,
+    duration,
+    times,
+    onTime: setViewTime,
+    onEnd: finishPlayback,
+  });
+  const snapshot = useMemo(
+    () =>
+      result
+        ? snapshotAt(
+            time,
+            result.processes,
+            result.segments,
+            result.events,
+            config,
+          )
+        : null,
+    [result, time, config],
+  );
+  const activeEvent = result?.events
+    .filter((e) => e.time <= time + 1e-8)
+    .at(-1);
+  const step = (direction: number) => {
+    setPlaying(false);
+    if (!result) return;
+    const time = clock.get();
+    const target =
+      direction > 0
+        ? times.find((t) => t > time + 1e-7)
+        : [...times].reverse().find((t) => t < time - 1e-7);
+    setTime(target ?? (direction > 0 ? duration : 0));
+  };
+  useEffect(() => {
+    const handle = (event: KeyboardEvent) => {
+      if (
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        !result ||
+        (event.target instanceof HTMLElement &&
+          event.target.closest(
+            "input,textarea,select,button,[contenteditable]",
+          ))
+      )
+        return;
+      const time = clock.get();
+      const boundaries = [
+        0,
+        ...new Set(
+          result.segments.flatMap((segment) => [segment.start, segment.end]),
+        ),
+      ].sort((a, b) => a - b);
+      if (event.code === "Space") {
+        event.preventDefault();
+        if (mode === "animation") {
+          if (time >= duration) setTime(0);
+          setPlaying((value) => !value);
+        } else if (mode === "step")
+          setTime(boundaries.find((value) => value > time + 1e-7) ?? duration);
+        else setTime(duration);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        setPlaying(false);
+        setTime(boundaries.find((value) => value > time + 1e-7) ?? duration);
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        setPlaying(false);
+        setTime(
+          [...boundaries].reverse().find((value) => value < time - 1e-7) ?? 0,
+        );
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        setPlaying(false);
+        setTime(0);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        setPlaying(false);
+        setTime(duration);
+      }
+    };
+    window.addEventListener("keydown", handle);
+    return () => window.removeEventListener("keydown", handle);
+  }, [result, mode, duration, clock, setTime]);
+  const update = (i: number, key: keyof ProcessInput, value: string) =>
+    setProcesses((old) =>
+      old.map((p, j) =>
+        j === i
+          ? {
+              ...p,
+              [key]: key === "pid" || key === "color" ? value : Number(value),
+            }
+          : p,
+      ),
+    );
+  const addProcess = (copy?: ProcessInput) => {
+    const n =
+      Math.max(
+        0,
+        ...processes.map((p) => Number(p.pid.match(/^P(\d+)$/)?.[1] ?? 0)),
+      ) + 1;
+    setProcesses((p) => [
+      ...p,
+      {
+        ...(copy ?? {
+          arrival: 0,
+          burst: 3,
+          priority: n,
+          queue: 0,
+          nice: 0,
+          color: colors[(n - 1) % colors.length],
+        }),
+        pid: `P${n}`,
+        color: colors[(n - 1) % colors.length],
+      },
+    ]);
+  };
+  const loadScenario = (s: (typeof scenarios)[number]) => {
+    setProcesses(s.processes.map((p) => ({ ...p })));
+    setConfig((c) => ({ ...c, ...s.config, algorithm: s.algorithm }));
+    setPage("simulator");
+    setNotice(`Đã nạp: ${s.title}`);
+  };
+  const exportData = (kind: "json" | "csv") => {
+    if (kind === "json")
+      saveFile(
+        "cpu-processes.json",
+        JSON.stringify({ processes, config }, null, 2),
+        "application/json",
+      );
+    else
+      saveFile(
+        "cpu-processes.csv",
+        [
+          "pid,arrival,burst,priority,queue,nice,color",
+          ...processes.map((p) =>
+            [
+              p.pid,
+              p.arrival,
+              p.burst,
+              p.priority,
+              p.queue,
+              p.nice,
+              p.color,
+            ].join(","),
+          ),
+        ].join("\n"),
+        "text/csv",
+      );
+  };
+  const parseRows = (text: string) => {
+    try {
+      let rows: ProcessInput[];
+      if (text.trim().startsWith("{") || text.trim().startsWith("[")) {
+        const data = JSON.parse(text);
+        rows = normalizeProcesses(Array.isArray(data) ? data : data.processes);
+        if (!Array.isArray(data) && data.config)
+          setConfig(normalizeConfig(data.config));
+      } else {
+        const lines = text
+          .trim()
+          .split(/\r?\n/)
+          .map((line) => line.split(/[\t,]/).map((v) => v.trim()));
+        const header = lines[0].some(
+          (x) => Number.isNaN(Number(x)) && x.toLowerCase().includes("pid"),
+        );
+        const values = header ? lines.slice(1) : lines;
+        rows = values.map((r, i) => ({
+          pid: r[0] || `P${i + 1}`,
+          arrival: Number(r[1] ?? 0),
+          burst: Number(r[2] ?? 1),
+          priority: Number(r[3] ?? i + 1),
+          queue: Number(r[4] ?? 0),
+          nice: Number(r[5] ?? 0),
+          color: r[6] || colors[i % colors.length],
+        }));
+      }
+      if (!Array.isArray(rows) || !rows.length) throw Error();
+      setProcesses(rows);
+      setNotice(`Đã nhập ${rows.length} tiến trình.`);
+    } catch {
+      setNotice(
+        "Không đọc được dữ liệu. Dùng JSON hoặc CSV với cột PID, AT, BT.",
+      );
+    }
+  };
+  const saveHistory = () => {
+    if (!result) return;
+    setHistory((h) =>
+      [
+        {
+          at: new Date().toLocaleString("vi-VN"),
+          algorithm: config.algorithm,
+          awt: result.metrics.awt,
+          atat: result.metrics.atat,
+          art: result.metrics.art,
+          elapsed: result.metrics.elapsed,
+          processCount: processes.length,
+        },
+        ...h,
+      ].slice(0, 20),
+    );
+    setNotice("Đã lưu kết quả vào lịch sử.");
+  };
+  const saveScenario = () => {
+    const name = prompt("Tên bộ dữ liệu:", `Scenario ${saved.length + 1}`);
+    if (name) {
+      setSaved((s) => [...s, { name, processes, config }]);
+      setNotice("Đã lưu scenario.");
+    }
+  };
+  const inputIssue = (row: number, field: string) =>
+    issues.find((issue) => issue.row === row && issue.field === field)?.message;
+  const configIssue = (field: string, queue?: number) =>
+    issues.find(
+      (issue) =>
+        issue.row === undefined &&
+        issue.field === field &&
+        issue.queue === queue,
+    )?.message;
+  const runSimulation = () => {
+    if (errors.length) {
+      setNotice(errors[0]);
+      return;
+    }
+    try {
+      const computed = schedule(processes, config);
+      setResult(computed);
+      setLastResult(computed);
+      setTime(mode === "instant" ? computed.metrics.elapsed : 0);
+      setPlaying(mode === "animation");
+      setFormula(undefined);
+      setPractice({ ct: "", tat: "", wt: "", rt: "" });
+      setPracticeOrder("");
+      setPracticeChecked(false);
+      setNotice("Đã tính toán từ dữ liệu hiện tại.");
+    } catch (error) {
+      setResult(null);
+      setNotice(error instanceof Error ? error.message : "Không thể mô phỏng.");
+    }
+  };
+  const moveProcess = (from: number, to: number) => {
+    if (to < 0 || to >= processes.length) return;
+    setProcesses((old) => {
+      const next = [...old];
+      next.splice(to, 0, next.splice(from, 1)[0]);
+      return next;
+    });
+  };
+  const setAlgorithm = (algorithm: Algorithm) =>
+    setConfig((c) => ({ ...c, algorithm }));
+  const changeConfig = (key: keyof SchedulerConfig, value: unknown) =>
+    setConfig((c) => ({ ...c, [key]: value }));
+  const showPriority =
+    config.algorithm === "priority" || config.algorithm === "mlq";
+  const showQueue = config.algorithm === "mlq";
+  const showNice = config.algorithm === "cfs";
+  return (
+    <MotionScope instant={module === "cpu" && mode === "instant"} speed={speed}>
+      <div
+        className={"app app-shell " + (module === "memory" ? "os-memory" : "")}
+        data-collapsed={sidebarCollapsed}
+      >
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
+        <aside
+          className={"module-sidebar " + (sidebarCollapsed ? "collapsed" : "")}
+        >
+          <div className="sidebar-brand">
+            <span className="brand-mark">
+              <Activity size={20} />
+            </span>
+            <motion.span
+              className="sidebar-brand-copy"
+              animate={{
+                opacity: sidebarCollapsed ? 0 : 1,
+                width: sidebarCollapsed ? 0 : 170,
+              }}
+              transition={reduced ? { duration: 0 } : spring}
+            >
+              <b>OS Visualizer</b>
+              <small>Operating System Lab</small>
+            </motion.span>
+          </div>
+          <div className="sidebar-label">
+            {!sidebarCollapsed && "WORKSPACE"}
+          </div>
+          <LayoutGroup id="os-modules">
+            {(
+              [
+                { id: "cpu", label: "CPU Scheduling", Icon: Cpu },
+                { id: "memory", label: "Page Replacement", Icon: MemoryStick },
+              ] as const
+            ).map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                className={"module-link " + (module === id ? "active" : "")}
+                onClick={() => {
+                  setPlaying(false);
+                  setModule(id);
+                  localStorage.setItem("oslab-module", JSON.stringify(id));
+                }}
+                aria-current={module === id ? "page" : undefined}
+                title={sidebarCollapsed ? label : undefined}
+              >
+                <Icon size={19} />
+                <motion.span
+                  animate={{
+                    opacity: sidebarCollapsed ? 0 : 1,
+                    width: sidebarCollapsed ? 0 : 180,
+                  }}
+                  transition={reduced ? { duration: 0 } : spring}
+                >
+                  {label}
+                </motion.span>
+                {module === id && (
+                  <motion.i
+                    layoutId="module-indicator"
+                    className="module-indicator"
+                  />
+                )}
+              </button>
+            ))}
+          </LayoutGroup>
+          <button
+            className="sidebar-collapse"
+            onClick={() => setSidebarCollapsed((v) => !v)}
+            aria-label={
+              sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
+            }
+          >
+            {sidebarCollapsed ? (
+              <ChevronRight size={18} />
+            ) : (
+              <ChevronLeft size={18} />
+            )}{" "}
+            {!sidebarCollapsed && <span>Collapse</span>}
+          </button>
+        </aside>
+        <div className="app-content">
+          <header className="topbar">
+            <button
+              className="brand"
+              onClick={() => {
+                setModule("cpu");
+                setPage("overview");
+              }}
+              aria-label="Về tổng quan"
+            >
+              <span className="brand-mark">
+                <Activity size={20} />
+              </span>
+              <span>
+                <b>
+                  OS<span> LAB</span>
+                </b>
+                <small>OPERATING SYSTEM LAB</small>
+              </span>
+            </button>
+            <nav aria-label="Điều hướng chính">
+              {(
+                [
+                  ["overview", "Tổng quan", Activity],
+                  ["simulator", "Mô phỏng", Workflow],
+                  ["comparison", "So sánh", BarChart3],
+                  ["library", "Thư viện", BookOpen],
+                  ["practice", "Luyện tập", FlaskConical],
+                ] as const
+              ).map(([id, label, Icon]) => (
+                <button
+                  key={id}
+                  className={page === id ? "nav active" : "nav"}
+                  onClick={() => {
+                    setPlaying(false);
+                    setPage(id);
+                  }}
+                  aria-current={page === id ? "page" : undefined}
+                >
+                  <Icon size={17} aria-hidden="true" />
+                  <span>{label}</span>
+                  {page === id && (
+                    <motion.i
+                      className="tab-indicator"
+                      layoutId="navigation-indicator"
+                      transition={reduced ? { duration: 0 } : spring}
+                    />
+                  )}
+                </button>
+              ))}
+            </nav>
+            <div className="theme-switch" aria-label="Giao diện">
+              {(
+                [
+                  ["light", Sun],
+                  ["dark", Moon],
+                  ["system", Settings2],
+                ] as const
+              ).map(([id, Icon]) => (
+                <button
+                  key={id}
+                  className={theme === id ? "active" : ""}
+                  onClick={() => setTheme(id)}
+                  aria-label={`Giao diện ${id}`}
+                  aria-pressed={theme === id}
+                >
+                  <Icon size={16} />
+                </button>
+              ))}
+            </div>
+          </header>
+          <main id="main" tabIndex={-1}>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={module === "memory" ? "page-replacement" : page}
+                initial={reduced ? false : pageTransition.initial}
+                animate={pageTransition.animate}
+                exit={reduced ? undefined : pageTransition.exit}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {module === "memory" ? (
+                  <PageReplacement view={page} onNavigate={setPage} />
+                ) : (
+                  <>
+                    {page === "overview" && (
+                      <>
+                        <div className="page-title">
+                          <h1>CPU Scheduling Algorithms</h1>
+                          <button
+                            className="secondary"
+                            onClick={() => setPage("simulator")}
+                          >
+                            <Play size={18} /> Mở mô phỏng
+                          </button>
+                        </div>
+                        <LayoutGroup>
+                          <section className="algo-grid">
+                            {ALGORITHMS.map((a) => (
+                              <motion.div
+                                layout
+                                key={a}
+                                className="panel algorithm-item"
+                                initial={
+                                  reduced ? false : { opacity: 0, y: 14 }
+                                }
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{
+                                  delay: reduced
+                                    ? 0
+                                    : ALGORITHMS.indexOf(a) * 0.045,
+                                  layout: spring,
+                                }}
+                                whileHover={reduced ? undefined : { y: -3 }}
+                              >
+                                <button
+                                  className="algorithm-open"
+                                  onClick={() => {
+                                    setAlgorithm(a);
+                                    setPage("simulator");
+                                  }}
+                                >
+                                  <AlgorithmIcon algorithm={a} />
+                                  <h2>{LABELS[a]}</h2>
+                                  <ChevronRight size={20} />
+                                </button>
+                                <p className="algorithm-summary">
+                                  {lesson[a].idea}
+                                </p>
+                                <Disclosure
+                                  className="algorithm-help"
+                                  title="Nguyên lý"
+                                >
+                                  <p>{lesson[a].pseudocode.join(" ")}</p>
+                                </Disclosure>
+                              </motion.div>
+                            ))}
+                          </section>
+                        </LayoutGroup>
+                      </>
+                    )}
+                    {page === "simulator" && (
+                      <>
+                        <div className="page-title">
+                          <div>
+                            <h1>Mô phỏng CPU</h1>
+                            <p className="workspace-context">
+                              {LABELS[config.algorithm]} <span>·</span>{" "}
+                              <span className="mono">{processes.length}</span>{" "}
+                              tiến trình
+                            </p>
+                          </div>
+                          <div className="run-actions">
+                            <button className="primary" onClick={runSimulation}>
+                              <Play size={17} /> Run Simulation
+                            </button>
+                            <span className="status-pill">
+                              <span className="live-dot" />{" "}
+                              {playing
+                                ? "ĐANG CHẠY"
+                                : result && time >= duration
+                                  ? "HOÀN THÀNH"
+                                  : result
+                                    ? "TẠM DỪNG"
+                                    : "CHƯA CHẠY"}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="workspace">
+                          <ProcessInputPanel
+                            addProcess={addProcess}
+                            config={config}
+                            setAlgorithm={setAlgorithm}
+                            processes={processes}
+                            setProcesses={setProcesses}
+                            showPriority={showPriority}
+                            showQueue={showQueue}
+                            showNice={showNice}
+                            selected={selected}
+                            update={update}
+                            inputIssue={inputIssue}
+                            moveProcess={moveProcess}
+                            issues={issues}
+                            importRef={importRef}
+                            exportData={exportData}
+                            setNotice={setNotice}
+                            parseRows={parseRows}
+                            errors={errors}
+                            changeConfig={changeConfig}
+                            configIssue={configIssue}
+                            setConfig={setConfig}
+                            saveScenario={saveScenario}
+                            saved={saved}
+                          />
+                          <div className="main-column">
+                            <section className="panel live-panel">
+                              <div className="panel-heading">
+                                <div>
+                                  <h2>
+                                    CPU Core{" "}
+                                    <span className="mono muted">
+                                      t ={" "}
+                                      <LiveClock clock={clock} time={time} />
+                                    </span>
+                                  </h2>
+                                </div>
+                                <span className="core-status">
+                                  {snapshot?.running ? "BUSY" : "IDLE"}
+                                </span>
+                              </div>
+                              {result && snapshot ? (
+                                <CpuScene
+                                  result={result}
+                                  snapshot={snapshot}
+                                  clock={clock}
+                                  playing={playing}
+                                  config={config}
+                                  selected={selected}
+                                  onSelect={selectProcess}
+                                  instant={mode === "instant"}
+                                  speed={speed}
+                                />
+                              ) : (
+                                <div className="cpu-empty">
+                                  <Cpu size={36} />
+                                  <strong>CPU sẵn sàng</strong>
+                                  <span>Chọn thuật toán và chạy mô phỏng.</span>
+                                  <div className="pipeline-preview">
+                                    <span>Incoming</span>
+                                    <ChevronRight size={16} />
+                                    <span>Ready Queue</span>
+                                    <ChevronRight size={16} />
+                                    <span>CPU</span>
+                                    <ChevronRight size={16} />
+                                    <span>Completed</span>
+                                  </div>
+                                </div>
+                              )}
+                            </section>
+                            <section className="panel controls">
+                              <div className="control-top">
+                                <span className="eyebrow">
+                                  SIMULATION CONTROLS
+                                </span>
+                                <div className="mode-switch">
+                                  {(
+                                    [
+                                      ["instant", "Instant"],
+                                      ["animation", "Animation"],
+                                      ["step", "Step by step"],
+                                    ] as const
+                                  ).map(([id, label]) => (
+                                    <button
+                                      key={id}
+                                      className={btn(mode === id)}
+                                      aria-pressed={mode === id}
+                                      onClick={() => {
+                                        setMode(id);
+                                        setPlaying(false);
+                                        if (id === "instant") setTime(duration);
+                                      }}
+                                    >
+                                      {label}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                              <div className="transport">
+                                <button
+                                  disabled={!result}
+                                  aria-label="Về đầu"
+                                  onClick={() => {
+                                    setPlaying(false);
+                                    setTime(0);
+                                  }}
+                                >
+                                  <ChevronsLeft />
+                                </button>
+                                <button
+                                  disabled={!result}
+                                  aria-label="Bước trước"
+                                  onClick={() => step(-1)}
+                                >
+                                  <ChevronLeft />
+                                </button>
+                                <button
+                                  disabled={!result}
+                                  className="play-button"
+                                  aria-label={playing ? "Tạm dừng" : "Phát"}
+                                  onClick={() => {
+                                    if (mode === "instant") setTime(duration);
+                                    else if (mode === "step") step(1);
+                                    else {
+                                      if (time >= duration) setTime(0);
+                                      setPlaying(!playing);
+                                    }
+                                  }}
+                                >
+                                  {playing ? <Pause /> : <Play />}
+                                </button>
+                                <button
+                                  disabled={!result}
+                                  aria-label="Bước tiếp"
+                                  onClick={() => step(1)}
+                                >
+                                  <ChevronRight />
+                                </button>
+                                <button
+                                  disabled={!result}
+                                  aria-label="Đến cuối"
+                                  onClick={() => {
+                                    setPlaying(false);
+                                    setTime(duration);
+                                  }}
+                                >
+                                  <ChevronsRight />
+                                </button>
+                                <button
+                                  disabled={!result}
+                                  aria-label="Dừng"
+                                  onClick={() => {
+                                    setPlaying(false);
+                                    setTime(0);
+                                  }}
+                                >
+                                  <Square size={19} />
+                                </button>
+                                <button
+                                  disabled={!result}
+                                  aria-label="Khởi động lại"
+                                  onClick={() => {
+                                    setTime(0);
+                                    setPlaying(mode === "animation");
+                                  }}
+                                >
+                                  <RotateCcw size={18} />
+                                </button>
+                                <span className="transport-status">
+                                  <span className="time-readout">
+                                    <LiveClock clock={clock} time={time} />{" "}
+                                    <i>/</i> {fmt(duration)}
+                                  </span>
+                                  <Select
+                                    disabled={!result}
+                                    aria-label="Tốc độ phát"
+                                    value={speed}
+                                    onChange={(e) =>
+                                      setSpeed(Number(e.target.value))
+                                    }
+                                  >
+                                    {[0.25, 0.5, 1, 2, 4, 8].map((v) => (
+                                      <option key={v} value={v}>
+                                        {v}×
+                                      </option>
+                                    ))}
+                                  </Select>
+                                </span>
+                              </div>
+                              <input
+                                disabled={!result}
+                                className="scrubber"
+                                aria-label="Tua timeline"
+                                type="range"
+                                min="0"
+                                max={duration || 1}
+                                step="any"
+                                value={Math.min(time, duration)}
+                                onChange={(e) => {
+                                  setPlaying(false);
+                                  setTime(Number(e.target.value));
+                                }}
+                              />
+                            </section>
+                            <section className="panel gantt-panel">
+                              <div className="panel-heading">
+                                <div>
+                                  <h2>Gantt Timeline</h2>
+                                </div>
+                                <div className="zoom-actions">
+                                  <button
+                                    onClick={() =>
+                                      setScale((s) => Math.max(0.5, s / 1.3))
+                                    }
+                                    aria-label="Thu nhỏ"
+                                  >
+                                    −
+                                  </button>
+                                  <span>{Math.round(scale * 100)}%</span>
+                                  <button
+                                    onClick={() =>
+                                      setScale((s) => Math.min(4, s * 1.3))
+                                    }
+                                    aria-label="Phóng to"
+                                  >
+                                    +
+                                  </button>
+                                  <button onClick={() => setScale(1)}>
+                                    Fit
+                                  </button>
+                                </div>
+                              </div>
+                              {!result && lastResult && (
+                                <p className="previous-gantt">
+                                  Kết quả trước · Chạy lại để cập nhật
+                                </p>
+                              )}
+                              {result || lastResult ? (
+                                <Gantt
+                                  result={(result ?? lastResult)!}
+                                  playing={playing}
+                                  clock={clock}
+                                  time={
+                                    result ? time : lastResult!.metrics.elapsed
+                                  }
+                                  selected={selected}
+                                  onSelect={selectProcess}
+                                  scale={scale}
+                                />
+                              ) : (
+                                <div className="gantt-empty">
+                                  <Workflow size={28} aria-hidden="true" />
+                                  <p>Chạy mô phỏng để xem timeline.</p>
+                                </div>
+                              )}
+                              <div className="legend">
+                                <span>
+                                  <i className="legend-idle" /> CPU Idle
+                                </span>
+                                <span>
+                                  <i className="legend-switch" /> Context Switch
+                                </span>
+                                <span>
+                                  <i className="legend-run" /> Process Run
+                                </span>
+                              </div>
+                            </section>
+                          </div>
+                        </div>
+                        {result && (
+                          <>
+                            <SimulationMetrics result={result} />
+                            <div className="detail-grid">
+                              <ResultPanel
+                                config={config}
+                                setHideAnswers={setHideAnswers}
+                                hideAnswers={hideAnswers}
+                                showFormula={showFormula}
+                                setShowFormula={setShowFormula}
+                                saveHistory={saveHistory}
+                                result={result}
+                                processes={processes}
+                                setNotice={setNotice}
+                                showPriority={showPriority}
+                                selected={selected}
+                                setSelected={setSelected}
+                                setFormula={setFormula}
+                                formula={formula}
+                                history={history}
+                              />
+                              <section className="panel log-panel">
+                                <div className="panel-heading">
+                                  <div>
+                                    <h2>Execution Log</h2>
+                                  </div>
+                                  <div className="panel-actions">
+                                    <button
+                                      className="text-button"
+                                      aria-expanded={showLog}
+                                      onClick={() => setShowLog(!showLog)}
+                                    >
+                                      {showLog ? "Ẩn" : "Hiện"} log
+                                    </button>
+                                    <button
+                                      className="text-button"
+                                      aria-expanded={showCode}
+                                      onClick={() => setShowCode(!showCode)}
+                                    >
+                                      {showCode ? "Ẩn" : "Hiện"} code
+                                    </button>
+                                  </div>
+                                </div>
+                                {showLog && (
+                                  <div className="event-log">
+                                    {result.events
+                                      .filter((e) => e.time <= time + 1e-8)
+                                      .slice(-35)
+                                      .reverse()
+                                      .map((e, i) => (
+                                        <div
+                                          className={`event ${e.type}`}
+                                          key={`${e.time}-${i}`}
+                                        >
+                                          <span className="event-time">
+                                            t={fmt(e.time)}
+                                          </span>
+                                          <div>
+                                            <b>{e.type.toUpperCase()}</b>
+                                            <p>{e.message}</p>
+                                          </div>
+                                        </div>
+                                      ))}
+                                  </div>
+                                )}
+                                {showCode && (
+                                  <div className="pseudocode">
+                                    <strong>
+                                      PSEUDOCODE · {LABELS[config.algorithm]}
+                                    </strong>
+                                    {lesson[config.algorithm].pseudocode.map(
+                                      (line, i) => (
+                                        <div
+                                          key={i}
+                                          className={
+                                            activeEvent?.line === i + 1
+                                              ? "current"
+                                              : ""
+                                          }
+                                        >
+                                          <span>
+                                            {String(i + 1).padStart(2, "0")}
+                                          </span>
+                                          {line}
+                                        </div>
+                                      ),
+                                    )}
+                                  </div>
+                                )}
+                              </section>
+                            </div>
+                          </>
+                        )}
+                      </>
+                    )}
+                    {page === "comparison" && (
+                      <>
+                        <div className="page-title">
+                          <div>
+                            <h1>So sánh cùng dữ liệu</h1>
+                          </div>
+                          <button
+                            className="primary"
+                            onClick={() => setPage("simulator")}
+                          >
+                            <Settings2 size={17} /> Chỉnh dữ liệu
+                          </button>
+                        </div>
+                        <section className="panel compare-controls">
+                          <div className="algo-picks">
+                            {ALGORITHMS.map((a) => (
+                              <label
+                                key={a}
+                                className={
+                                  compareSet.includes(a) ? "picked" : ""
+                                }
+                              >
+                                <MotionCheckbox
+                                  checked={compareSet.includes(a)}
+                                  onChange={(e) =>
+                                    setCompareSet((s) =>
+                                      e.target.checked
+                                        ? [...s, a]
+                                        : s.filter((x) => x !== a),
+                                    )
+                                  }
+                                />
+                                {LABELS[a]}
+                              </label>
+                            ))}
+                          </div>
+                          <div className="compare-toolbar">
+                            <button
+                              className="text-button"
+                              onClick={() => setCompareSet(ALGORITHMS)}
+                            >
+                              Chọn tất cả
+                            </button>
+                            <button
+                              className="text-button"
+                              onClick={() => setCompareSet([])}
+                            >
+                              Bỏ chọn
+                            </button>
+                            <label>
+                              Tiêu chí quan trọng
+                              <Select
+                                value={metric}
+                                onChange={(e) =>
+                                  setMetric(e.target.value as typeof metric)
+                                }
+                              >
+                                {[
+                                  ["awt", "Waiting"],
+                                  ["atat", "Turnaround"],
+                                  ["art", "Response"],
+                                  ["utilization", "CPU Utilization"],
+                                  ["throughput", "Throughput"],
+                                  ["switches", "Context Switches"],
+                                ].map(([v, l]) => (
+                                  <option key={v} value={v}>
+                                    {l}
+                                  </option>
+                                ))}
+                              </Select>
+                            </label>
+                            <div className="mode-switch">
+                              <button
+                                className={btn(compareView === "table")}
+                                onClick={() => setCompareView("table")}
+                              >
+                                Bảng
+                              </button>
+                              <button
+                                className={btn(compareView === "chart")}
+                                onClick={() => setCompareView("chart")}
+                              >
+                                Biểu đồ
+                              </button>
+                            </div>
+                          </div>
+                        </section>
+                        {compareErrors.length ? (
+                          <p role="alert" className="error-box">
+                            {compareErrors.slice(0, 6).join(" ")}
+                          </p>
+                        ) : comparison.length === 0 ? (
+                          <p className="empty">Chọn ít nhất một thuật toán.</p>
+                        ) : (
+                          <>
+                            <div className="comparison-insight">
+                              <BarChart3 />
+                              <div>
+                                <strong>{winners(comparison, metric)}</strong>
+                                <p>{comparisonSummary(comparison, metric)}</p>
+                              </div>
+                            </div>
+                            <AnimatePresence mode="wait" initial={false}>
+                              <motion.div
+                                key={compareView}
+                                layout
+                                initial={{ opacity: 0, y: 8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -6 }}
+                                transition={{ duration: 0.2 }}
+                              >
+                                {compareView === "table" ? (
+                                  <section className="panel">
+                                    <div className="table-scroll">
+                                      <table className="results-table compare-table">
+                                        <thead>
+                                          <tr>
+                                            <th>ALGORITHM</th>
+                                            {(
+                                              [
+                                                ["awt", "AWT"],
+                                                ["atat", "ATAT"],
+                                                ["art", "ART"],
+                                                ["utilization", "CPU %"],
+                                                ["throughput", "THROUGHPUT"],
+                                                ["switches", "SWITCHES"],
+                                              ] as const
+                                            ).map(([key, label]) => (
+                                              <th key={key}>
+                                                <button
+                                                  onClick={() => {
+                                                    setSortAsc(
+                                                      sortKey === key
+                                                        ? !sortAsc
+                                                        : true,
+                                                    );
+                                                    setSortKey(key);
+                                                  }}
+                                                  aria-sort={
+                                                    sortKey === key
+                                                      ? sortAsc
+                                                        ? "ascending"
+                                                        : "descending"
+                                                      : undefined
+                                                  }
+                                                >
+                                                  {label}{" "}
+                                                  {sortKey === key
+                                                    ? sortAsc
+                                                      ? "↑"
+                                                      : "↓"
+                                                    : ""}
+                                                </button>
+                                              </th>
+                                            ))}
+                                            <th>MAX WT</th>
+                                            <th>ELAPSED</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {[...comparison]
+                                            .sort(
+                                              (a, b) =>
+                                                (a.metrics[sortKey] -
+                                                  b.metrics[sortKey]) *
+                                                (sortAsc ? 1 : -1),
+                                            )
+                                            .map((r) => (
+                                              <motion.tr
+                                                layout="position"
+                                                key={r.algorithm}
+                                              >
+                                                <td>
+                                                  <b>{LABELS[r.algorithm]}</b>
+                                                </td>
+                                                {(
+                                                  [
+                                                    "awt",
+                                                    "atat",
+                                                    "art",
+                                                    "utilization",
+                                                    "throughput",
+                                                    "switches",
+                                                  ] as const
+                                                ).map((key) => {
+                                                  const best =
+                                                    key === "utilization" ||
+                                                    key === "throughput"
+                                                      ? Math.max(
+                                                          ...comparison.map(
+                                                            (x) =>
+                                                              x.metrics[key],
+                                                          ),
+                                                        )
+                                                      : Math.min(
+                                                          ...comparison.map(
+                                                            (x) =>
+                                                              x.metrics[key],
+                                                          ),
+                                                        );
+                                                  return (
+                                                    <td
+                                                      key={key}
+                                                      className={
+                                                        Math.abs(
+                                                          r.metrics[key] - best,
+                                                        ) < 1e-7
+                                                          ? "best"
+                                                          : ""
+                                                      }
+                                                    >
+                                                      {fmt(r.metrics[key])}
+                                                      {Math.abs(
+                                                        r.metrics[key] - best,
+                                                      ) < 1e-7 && (
+                                                        <Check size={13} />
+                                                      )}
+                                                    </td>
+                                                  );
+                                                })}
+                                                <td>
+                                                  {fmt(r.metrics.maxWaiting)}
+                                                </td>
+                                                <td>
+                                                  {fmt(r.metrics.elapsed)}
+                                                </td>
+                                              </motion.tr>
+                                            ))}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  </section>
+                                ) : (
+                                  <div className="chart-grid">
+                                    <section className="panel chart-panel">
+                                      <h2>Waiting · Turnaround · Response</h2>
+                                      <ResponsiveContainer
+                                        width="100%"
+                                        height={300}
+                                      >
+                                        <BarChart
+                                          data={comparison.map((r) => ({
+                                            name: LABELS[r.algorithm],
+                                            AWT: r.metrics.awt,
+                                            ATAT: r.metrics.atat,
+                                            ART: r.metrics.art,
+                                          }))}
+                                        >
+                                          <CartesianGrid
+                                            strokeDasharray="3 3"
+                                            stroke="#334155"
+                                          />
+                                          <XAxis
+                                            dataKey="name"
+                                            tick={{
+                                              fill: "#94a3b8",
+                                              fontSize: 11,
+                                            }}
+                                          />
+                                          <YAxis tick={{ fill: "#94a3b8" }} />
+                                          <Tooltip />
+                                          <Legend />
+                                          <Bar dataKey="AWT" fill="#818CF8" />
+                                          <Bar dataKey="ATAT" fill="#22D3EE" />
+                                          <Bar dataKey="ART" fill="#A78BFA" />
+                                        </BarChart>
+                                      </ResponsiveContainer>
+                                    </section>
+                                    <section className="panel chart-panel">
+                                      <h2>
+                                        {metric.toUpperCase()} theo thuật toán
+                                      </h2>
+                                      <ResponsiveContainer
+                                        width="100%"
+                                        height={300}
+                                      >
+                                        <BarChart
+                                          data={comparison.map((r) => ({
+                                            name: LABELS[r.algorithm],
+                                            value: r.metrics[metric],
+                                          }))}
+                                          layout="vertical"
+                                        >
+                                          <CartesianGrid
+                                            strokeDasharray="3 3"
+                                            stroke="#334155"
+                                          />
+                                          <XAxis
+                                            type="number"
+                                            tick={{ fill: "#94a3b8" }}
+                                          />
+                                          <YAxis
+                                            type="category"
+                                            dataKey="name"
+                                            width={110}
+                                            tick={{
+                                              fill: "#94a3b8",
+                                              fontSize: 11,
+                                            }}
+                                          />
+                                          <Tooltip />
+                                          <Bar dataKey="value">
+                                            {comparison.map((_, i) => (
+                                              <Cell
+                                                key={i}
+                                                fill={colors[i % colors.length]}
+                                              />
+                                            ))}
+                                          </Bar>
+                                        </BarChart>
+                                      </ResponsiveContainer>
+                                    </section>
+                                  </div>
+                                )}
+                              </motion.div>
+                            </AnimatePresence>
+                            {compareView === "chart" && (
+                              <ComparisonExtras results={comparison} />
+                            )}
+                            <section className="panel parallel-gantt">
+                              <div className="panel-heading">
+                                <div>
+                                  <h2>Gantt song song</h2>
+                                </div>
+                              </div>
+                              {comparison.map((r) => (
+                                <div
+                                  className="compare-gantt"
+                                  key={r.algorithm}
+                                >
+                                  <strong>{LABELS[r.algorithm]}</strong>
+                                  <Gantt
+                                    result={r}
+                                    time={r.metrics.elapsed}
+                                    compact
+                                    domainMax={Math.max(
+                                      ...comparison.map(
+                                        (x) => x.metrics.elapsed,
+                                      ),
+                                    )}
+                                  />
+                                </div>
+                              ))}
+                            </section>
+                          </>
+                        )}
+                      </>
+                    )}
+                    {page === "library" && (
+                      <>
+                        <div className="page-title">
+                          <div>
+                            <h1>Thư viện thuật toán</h1>
+                          </div>
+                        </div>
+                        <div className="library-grid">
+                          {ALGORITHMS.map((a) => (
+                            <article key={a} className="panel lesson-card">
+                              <AlgorithmIcon algorithm={a} />
+                              <h2>{LABELS[a]}</h2>
+                              <p>{lesson[a].idea}</p>
+                              <Disclosure title="Quy trình & ứng dụng">
+                                <ol>
+                                  {lesson[a].pseudocode.map((line, i) => (
+                                    <li key={i}>{line}</li>
+                                  ))}
+                                </ol>
+                                <div className="lesson-facts">
+                                  <p>
+                                    <b>Ưu điểm</b> {lesson[a].strength}
+                                  </p>
+                                  <p>
+                                    <b>Hạn chế</b> {lesson[a].weakness}
+                                  </p>
+                                  <p>
+                                    <b>Ứng dụng</b> {lesson[a].use}
+                                  </p>
+                                </div>
+                              </Disclosure>
+                              <button
+                                className="text-button"
+                                onClick={() => {
+                                  setAlgorithm(a);
+                                  setPage("simulator");
+                                }}
+                              >
+                                Thử mô phỏng <ChevronRight size={16} />
+                              </button>
+                            </article>
+                          ))}
+                        </div>
+                        <p className="note">
+                          CFS là mô hình giáo dục dựa trên nguyên lý truyền
+                          thống; không phải bản sao chính xác của Linux
+                          Scheduler hiện đại.
+                        </p>
+                      </>
+                    )}
+                    {page === "practice" && (
+                      <>
+                        <div className="page-title">
+                          <div>
+                            <h1>Luyện tập theo tình huống</h1>
+                          </div>
+                        </div>
+                        <div className="scenario-grid">
+                          {scenarios.map((s) => (
+                            <button
+                              className="panel scenario-card"
+                              key={s.title}
+                              onClick={() => loadScenario(s)}
+                            >
+                              <span className="eyebrow">
+                                {LABELS[s.algorithm]}
+                              </span>
+                              <h2>{s.title}</h2>
+                              <p>{s.description}</p>
+                              <small>Mục tiêu: {s.goal}</small>
+                              <span className="card-link">
+                                Nạp và mô phỏng <ChevronRight size={16} />
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                        <WhatIf processes={processes} config={config} />
+                        {result && (
+                          <section className="panel practice-panel">
+                            <div>
+                              <span className="eyebrow">SELF CHECK</span>
+                              <h2>Tự tính từng tiến trình</h2>
+                              <p>
+                                Dùng bộ dữ liệu hiện tại với thuật toán{" "}
+                                {LABELS[result.algorithm]}. Nhập CT, TAT, WT,
+                                RT.
+                              </p>
+                              <label>
+                                Tiến trình
+                                <Select
+                                  aria-label="Tiến trình luyện tập"
+                                  value={
+                                    selected &&
+                                    result.processes.some(
+                                      (p) => p.pid === selected,
+                                    )
+                                      ? selected
+                                      : result.processes[0].pid
+                                  }
+                                  onChange={(e) => {
+                                    setSelected(e.target.value);
+                                    setPractice({
+                                      ct: "",
+                                      tat: "",
+                                      wt: "",
+                                      rt: "",
+                                    });
+                                    setPracticeChecked(false);
+                                  }}
+                                >
+                                  {result.processes.map((p) => (
+                                    <option key={p.pid} value={p.pid}>
+                                      {p.pid}
+                                    </option>
+                                  ))}
+                                </Select>
+                              </label>
+                            </div>
+                            <div className="practice-fields">
+                              {(["ct", "tat", "wt", "rt"] as const).map((k) => (
+                                <label key={k}>
+                                  {k.toUpperCase()}
+                                  <input
+                                    type="number"
+                                    step="any"
+                                    value={practice[k]}
+                                    onChange={(e) => {
+                                      setPractice((p) => ({
+                                        ...p,
+                                        [k]: e.target.value,
+                                      }));
+                                      setPracticeChecked(false);
+                                    }}
+                                  />
+                                </label>
+                              ))}
+                            </div>
+                            <label className="practice-order">
+                              Thứ tự các đoạn CPU (cách nhau bằng dấu phẩy)
+                              <input
+                                aria-label="Thứ tự CPU"
+                                placeholder="P1, P2, P1…"
+                                value={practiceOrder}
+                                onChange={(e) => {
+                                  setPracticeOrder(e.target.value);
+                                  setPracticeChecked(false);
+                                }}
+                              />
+                            </label>
+                            <button
+                              className="primary"
+                              onClick={() => setPracticeChecked(true)}
+                            >
+                              Kiểm tra đáp án
+                            </button>
+                            {practiceChecked && (
+                              <div role="status" className="formula-box">
+                                {(["ct", "tat", "wt", "rt"] as const).map(
+                                  (k) => {
+                                    const p =
+                                        result.processes.find(
+                                          (p) => p.pid === selected,
+                                        ) ?? result.processes[0],
+                                      answer =
+                                        k === "ct"
+                                          ? p.completion
+                                          : k === "tat"
+                                            ? p.turnaround
+                                            : k === "wt"
+                                              ? p.waiting
+                                              : p.response;
+                                    return (
+                                      <p key={k}>
+                                        {k.toUpperCase()}:{" "}
+                                        {practice[k] !== "" &&
+                                        Math.abs(Number(practice[k]) - answer) <
+                                          1e-7
+                                          ? "Đúng"
+                                          : "Cần xem lại"}{" "}
+                                        · đáp án {fmt(answer)}
+                                      </p>
+                                    );
+                                  },
+                                )}
+                                <p>
+                                  Thứ tự CPU:{" "}
+                                  {orderCorrect(practiceOrder, result)
+                                    ? "Đúng"
+                                    : "Cần xem lại"}{" "}
+                                  · đáp án {executionOrder(result).join(" → ")}
+                                </p>
+                                <p>
+                                  TAT = CT − AT; WT = TAT − BT; RT = First Start
+                                  − AT.
+                                </p>
+                              </div>
+                            )}
+                          </section>
+                        )}
+                      </>
+                    )}
+                  </>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </main>
+          <footer>
+            <span>OS Visualizer - Operating System Lab</span>
+            <span>Single core · one CPU burst · no I/O</span>
+          </footer>
+          {notice && (
+            <div className="toast" role="status">
+              {notice}
+            </div>
+          )}
+        </div>
+      </div>
+    </MotionScope>
+  );
+}
 export default App;
+
+const ResultPanel = memo(
+  function ResultPanel({
+    config,
+    setHideAnswers,
+    hideAnswers,
+    showFormula,
+    setShowFormula,
+    saveHistory,
+    result,
+    processes,
+    setNotice,
+    showPriority,
+    selected,
+    setSelected,
+    setFormula,
+    formula,
+    history,
+  }: {
+    config: SchedulerConfig;
+    setHideAnswers: React.Dispatch<React.SetStateAction<boolean>>;
+    hideAnswers: boolean;
+    showFormula: boolean;
+    setShowFormula: React.Dispatch<React.SetStateAction<boolean>>;
+    saveHistory: () => void;
+    result: SimulationResult;
+    processes: ProcessInput[];
+    setNotice: React.Dispatch<React.SetStateAction<string>>;
+    showPriority: boolean;
+    selected: string | undefined;
+    setSelected: React.Dispatch<React.SetStateAction<string | undefined>>;
+    setFormula: React.Dispatch<React.SetStateAction<string | undefined>>;
+    formula: string | undefined;
+    history: HistoryItem[];
+  }) {
+    return (
+      <section className="panel result-panel">
+        <div className="panel-heading">
+          <div>
+            <h2>Bảng kết quả</h2>
+          </div>
+          <div className="panel-actions">
+            <button
+              className="text-button"
+              onClick={() => setHideAnswers(!hideAnswers)}
+            >
+              {hideAnswers ? "Hiện" : "Ẩn"} đáp án
+            </button>
+            <button
+              className="text-button"
+              aria-expanded={showFormula}
+              onClick={() => setShowFormula(!showFormula)}
+            >
+              Công thức
+            </button>
+            <button className="text-button" onClick={saveHistory}>
+              <Save size={15} /> Lưu kết quả
+            </button>
+            <button
+              className="text-button"
+              onClick={() => {
+                const rows = result.processes.map((p) =>
+                  [
+                    p.pid,
+                    p.arrival,
+                    p.burst,
+                    p.firstStart,
+                    p.completion,
+                    p.turnaround,
+                    p.waiting,
+                    p.response,
+                  ].join(","),
+                );
+                saveFile(
+                  "cpu-results.csv",
+                  ["PID,AT,BT,First Start,CT,TAT,WT,RT", ...rows].join("\n"),
+                  "text/csv",
+                );
+              }}
+            >
+              <Download size={15} /> CSV
+            </button>
+            <button
+              className="text-button"
+              onClick={() =>
+                saveFile(
+                  "cpu-simulation.json",
+                  JSON.stringify(
+                    {
+                      input: processes,
+                      config,
+                      result,
+                    },
+                    null,
+                    2,
+                  ),
+                  "application/json",
+                )
+              }
+            >
+              <Download size={15} /> JSON
+            </button>
+            <button
+              className="text-button"
+              onClick={() => {
+                const rows = result.processes.map((p) =>
+                  [
+                    p.pid,
+                    p.arrival,
+                    p.burst,
+                    p.firstStart,
+                    p.completion,
+                    p.turnaround,
+                    p.waiting,
+                    p.response,
+                  ].join("\t"),
+                );
+                void navigator.clipboard
+                  .writeText(
+                    ["PID\tAT\tBT\tFirst\tCT\tTAT\tWT\tRT", ...rows].join("\n"),
+                  )
+                  .then(() => setNotice("Đã sao chép bảng kết quả."));
+              }}
+            >
+              <Copy size={15} /> Copy
+            </button>
+            <button className="text-button" onClick={() => window.print()}>
+              <Printer size={15} /> In
+            </button>
+          </div>
+        </div>
+        <div className="table-scroll">
+          <table className="results-table">
+            <thead>
+              <tr>
+                {[
+                  "PID",
+                  "AT",
+                  "BT",
+                  ...(showPriority ? ["PRI"] : []),
+                  "FIRST",
+                  "CT",
+                  "TAT",
+                  "WT",
+                  "RT",
+                ].map((v) => (
+                  <th key={v}>
+                    <abbr title={metricNames[v] ?? v}>{v}</abbr>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {result.processes.map((p) => (
+                <tr
+                  key={p.pid}
+                  className={selected === p.pid ? "highlight" : ""}
+                  onClick={() => setSelected(p.pid)}
+                >
+                  <td>
+                    <span className="pid-label">
+                      <i style={{ background: p.color }} />
+                      {p.pid}
+                    </span>
+                  </td>
+                  <td>{fmt(p.arrival)}</td>
+                  <td>{fmt(p.burst)}</td>
+                  {showPriority && <td>{p.priority}</td>}
+                  <td>{hideAnswers ? "—" : fmt(p.firstStart)}</td>
+                  {(
+                    ["completion", "turnaround", "waiting", "response"] as const
+                  ).map((key) => (
+                    <td key={key}>
+                      <button
+                        className="cell-button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelected(p.pid);
+                          setShowFormula(true);
+                          setFormula(
+                            `${p.pid}: AT=${fmt(p.arrival)}, BT=${fmt(p.burst)}, First=${fmt(p.firstStart)}, CT=${fmt(p.completion)}. TAT = CT − AT = ${fmt(p.turnaround)}. WT = TAT − BT = ${fmt(p.waiting)}. RT = First − AT = ${fmt(p.response)}.`,
+                          );
+                        }}
+                      >
+                        {hideAnswers ? "—" : fmt(p[key])}
+                      </button>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {showFormula && (
+          <div className="formula-box">
+            {formula ?? "Chọn một ô CT, TAT, WT hoặc RT để xem phép tính."}
+          </div>
+        )}
+        {history.length > 0 && (
+          <details className="history-list">
+            <summary>Lịch sử mô phỏng ({history.length})</summary>
+            {history.map((h, i) => (
+              <p key={i}>
+                {h.at} · {LABELS[h.algorithm]} · {h.processCount} PID · AWT{" "}
+                {fmt(h.awt)} · ART {fmt(h.art)}
+              </p>
+            ))}
+          </details>
+        )}
+      </section>
+    );
+  },
+  (previous, next) =>
+    previous.config === next.config &&
+    previous.setHideAnswers === next.setHideAnswers &&
+    previous.hideAnswers === next.hideAnswers &&
+    previous.showFormula === next.showFormula &&
+    previous.setShowFormula === next.setShowFormula &&
+    previous.result === next.result &&
+    previous.processes === next.processes &&
+    previous.setNotice === next.setNotice &&
+    previous.showPriority === next.showPriority &&
+    previous.selected === next.selected &&
+    previous.setSelected === next.setSelected &&
+    previous.setFormula === next.setFormula &&
+    previous.formula === next.formula &&
+    previous.history === next.history,
+);
+
+const SimulationMetrics = memo(
+  function SimulationMetrics({ result }: { result: SimulationResult }) {
+    return (
+      <section className="metrics-grid">
+        <Stat
+          label="AWT"
+          value={fmt(result.metrics.awt)}
+          hint="Waiting · đơn vị thời gian"
+        />
+        <Stat
+          label="ATAT"
+          value={fmt(result.metrics.atat)}
+          hint="Turnaround · đơn vị thời gian"
+        />
+        <Stat
+          label="ART"
+          value={fmt(result.metrics.art)}
+          hint="Response · đơn vị thời gian"
+        />
+        <Stat
+          label="CPU UTILIZATION"
+          value={`${fmt(result.metrics.utilization)}%`}
+          hint={`${fmt(result.metrics.busy)} busy / ${fmt(result.metrics.elapsed)} elapsed`}
+        />
+        <Stat
+          label="THROUGHPUT"
+          value={fmt(result.metrics.throughput)}
+          hint="process / time unit"
+        />
+        <Stat
+          label="CONTEXT SWITCHES"
+          value={fmt(result.metrics.switches)}
+          hint={`${fmt(result.metrics.switchTime)} overhead`}
+        />
+      </section>
+    );
+  },
+  (previous, next) => previous.result === next.result,
+);

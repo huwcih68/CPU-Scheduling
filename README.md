@@ -13,6 +13,14 @@ Mở URL do Vite in ra. Kiểm tra dự án bằng `npm run test`, `npm run type
 
 ## Sử dụng
 
+Giao diện mới có hai workspace **CPU Scheduling** và **Page Replacement**, dùng chung các tab Tổng quan, Mô phỏng, So sánh, Thư viện và Luyện tập. Page Replacement giữ nguyên sáu engine FIFO, LRU, OPT, Clock, LFU, MFU và các chính sách tần suất. Nhấn một cột Page Frame Table để khôi phục đúng snapshot tại bước đó.
+
+Motion tokens, spring presets, bộ đếm và disclosure dùng chung nằm ở `src/motion.tsx`; control tại `src/controls.tsx`; visual CPU tại `src/CpuScene.tsx`; visual bộ nhớ tại `src/MemoryScene.tsx`. `src/workspace.css` định nghĩa giao diện graphite/chàm và các điều chỉnh responsive. Các engine trong `src/engine` độc lập với animation.
+
+Chạy `npm run test:browser` khi Vite đang phục vụ ứng dụng. Script cần Playwright; nếu cài ở ngoài project, đặt `PLAYWRIGHT_MODULE` trỏ đến module đó. Có thể đặt `BROWSER_PATH` trỏ tới Chrome/Chromium và `APP_URL` trỏ tới URL cần kiểm tra. Script đối chiếu snapshot cho 14 thuật toán, kiểm tra 10 màn hình, hai theme, sáu kích thước màn hình, tua liên tục, Pause và Sidebar. Ảnh kiểm tra nằm trong `artifacts/screens/` (đã được Git ignore).
+
+Khi sửa dữ liệu CPU, bảng kết quả cũ được vô hiệu hóa. Gantt giữ lại bản trước với nhãn rõ ràng cho tới lần chạy tiếp theo, giúp chuyển đổi hình học liên tục mà không trình bày kết quả cũ như kết quả của dữ liệu mới.
+
 1. Chọn **Mô phỏng** và nhập PID, AT, BT cùng các trường đặc thù. Dùng nút Thêm, Nhân bản, Xóa, Mẫu, Ngẫu nhiên, Import hoặc dán bảng Excel.
 2. Chọn thuật toán và tham số, gồm quantum, ưu tiên, aging, cấu hình hàng đợi, boost, latency và overhead.
 3. Nhấn **Run Simulation** để tính trace từ dữ liệu đang nhập. Sau đó dùng Play/Pause, Step, tua timeline hoặc Instant. Gantt, CPU, ready queue và log đều lấy từ trace đó. Sửa dữ liệu hoặc cấu hình sẽ xóa kết quả cũ; cần nhấn Run lại.
@@ -43,3 +51,9 @@ Khi hòa, thứ tự mặc định là arrival rồi thứ tự nhập. SRTF và
 - `src/data.ts`: dữ liệu mẫu, tình huống và nội dung học tập.
 - `DESIGN.md`, `MOTION.md`: design system và quy ước chuyển động.
 
+
+## Kiểm thử UI và hiệu suất
+
+CSS dùng chung đã được hợp nhất vào `src/workspace.css`; `src/style.css` đã được gỡ sau khi kiểm tra import. Biểu mẫu được tách thành `src/ProcessInputPanel.tsx`, Gantt thành `src/Gantt.tsx`, clock thành `src/useTimelinePlayback.ts`. Không thêm dependency ứng dụng.
+
+Ngoài `npm run test:browser`, chạy `node scripts/acceptance.cjs` trên Vite dev để kiểm tra 24 bộ thuật toán/dữ liệu và 40 màn hình ở 1280×720, 1366×768, 1440×900, 1920×1080. Chạy `node scripts/performance-audit.cjs after` để tạo Chrome trace và thống kê React Profiler. Để đo bản production, chạy `npm run build`, phục vụ `vite preview --port 4173`, rồi đặt `APP_URL=http://127.0.0.1:4173/` và chạy `node scripts/performance-matrix.cjs`. Các script dùng Playwright/trình duyệt cài sẵn qua `PLAYWRIGHT_MODULE` và `BROWSER_PATH`; không cần thêm dependency runtime.

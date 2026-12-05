@@ -26,6 +26,8 @@ export function snapshotAt(time:number,processes:ProcessInput[],segments:Segment
   if(e.pid&&e.type==='promotion')queues[e.pid]=0;
   if(e.type==='boost')processes.filter(p=>p.arrival<=e.time&&remaining[p.pid]>0).forEach(p=>{queues[p.pid]=0;order[p.pid]=seq++});
  }
+ // Floating-point completion must not occupy both CPU and Completed.
+ if(running&&remaining[running]<=EPS)running=undefined;
  const ready=processes.filter(p=>p.arrival<=time&&remaining[p.pid]>EPS&&p.pid!==running);
  const policy=(p:ProcessInput)=>config?.algorithm==='mlq'?config.queues[queues[p.pid]]?.policy:config?.algorithm;
  const priority=(p:ProcessInput)=>{
@@ -52,6 +54,6 @@ export function snapshotAt(time:number,processes:ProcessInput[],segments:Segment
 }
 
 export function buildSnapshots(processes:ProcessInput[],segments:Segment[],events:SchedulingEvent[],config?:SchedulerConfig):Snapshot[]{
- const times=[0,...new Set(segments.flatMap(s=>[s.start,s.end]))].sort((a,b)=>a-b);
- return times.map(t=>snapshotAt(t,processes,segments,events,config));
+ const times=[0,...new Set([...segments.flatMap(s=>[s.start,s.end]),...events.map(e=>e.time)])].sort((a,b)=>a-b);
+ return times.map(time=>snapshotAt(time,processes,segments,events,config));
 }

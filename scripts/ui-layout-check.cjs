@@ -29,8 +29,8 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.getByRole('button', {name:'Tổng quan',exact:true}).click();
   await page.locator('.algorithm-open').first().waitFor();
   assert.equal(await page.locator('.algorithm-item').count(),8);
-  await page.locator('.algorithm-help summary').first().click();
-  assert(await page.locator('.algorithm-help').first().evaluate(el => el.open));
+  await page.locator('.algorithm-help .disclosure-trigger').first().click();
+  assert.equal(await page.locator('.algorithm-help .disclosure-trigger').first().getAttribute('aria-expanded'),'true');
   await page.locator('.algorithm-open').first().click();
   await page.getByRole('button', {name:'Run Simulation'}).click();
   await page.getByRole('button', {name:'Đến cuối'}).click();
@@ -52,7 +52,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   for (const colorScheme of ['light','dark']) {
     await page.emulateMedia({colorScheme});
     const surface = await page.evaluate(() => globalThis.getComputedStyle(globalThis.document.documentElement).getPropertyValue('--surface').trim());
-    assert.equal(surface,colorScheme === 'light' ? '#fff' : '#191d24');
+    assert.equal(surface,colorScheme === 'light' ? '#fff' : '#1b2230');
   }
   await page.setViewportSize({width:1440,height:1000});
   await page.emulateMedia({media:'print'});
