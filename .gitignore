@@ -3,3 +3,6 @@ dist/
 .npm-cache/
 .check/
 *.local
+.agents/
+artifacts/
+*.tsbuildinfo
