@@ -1,4 +1,4 @@
-# CPU Scheduling Visualizer – Interactive OS Lab
+# OS Lab
 
 Trang web React/TypeScript để học, mô phỏng và so sánh tám nhóm thuật toán lập lịch CPU. Chạy hoàn toàn trong trình duyệt, không cần tài khoản hoặc backend.
 
