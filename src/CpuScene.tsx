@@ -1,4 +1,3 @@
-import { motionTokens } from "./motion";
 import { memo, useEffect, useLayoutEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { useReducedMotion, type MotionValue } from "motion/react";
@@ -81,27 +80,14 @@ function CpuScene({
         (s) => s.time > state.current.time + 1e-8,
       )?.time;
       const duration = Math.min(
-        motionTokens.cpuFlight * 1000,
-        Math.max(
-          40,
-          ((nextEvent ?? state.current.time + 1) - state.current.time) *
-            motionTokens.cpuFlight *
-            1000,
-        ),
+        560,
+        Math.max(160, ((nextEvent ?? state.current.time + 1) - state.current.time) * 460),
       );
       const slots = new Map(
         Array.from(scene.querySelectorAll<HTMLElement>("[data-slot]")).map(
           (slot) => {
-            const rect = slot.getBoundingClientRect(),
-              scroller = slot.closest(
-                ".system-zone > .card-stack, .ready-scroll",
-              );
-            const boundary = scroller?.getBoundingClientRect();
-            const visible =
-              !boundary ||
-              (rect.top >= boundary.top - 1 &&
-                rect.bottom <= boundary.bottom + 1);
-            return [slot.dataset.slot, { rect, visible }];
+            const rect = slot.getBoundingClientRect();
+            return [slot.dataset.slot, { rect }];
           },
         ),
       );
@@ -111,7 +97,7 @@ function CpuScene({
         const pid = card.dataset.process!,
           slot = slots.get(pid);
         const key = slot
-          ? `${slot.rect.left},${slot.rect.top},${slot.rect.width},${slot.visible}`
+          ? `${slot.rect.left - bounds.left},${slot.rect.top - bounds.top},${slot.rect.width}`
           : "";
         const changed = targets.current.get(pid) !== key;
         return {
@@ -133,13 +119,9 @@ function CpuScene({
         prior?.cancel();
         flights.current.delete(pid);
         card.style.width = `${slot.rect.width}px`;
-        // Hidden queue slots keep their DOM identity without allocating compositor layers.
-        card.style.transform = slot.visible ? transform : "none";
-        const wasVisible = card.style.visibility !== "hidden";
-        card.style.visibility = slot.visible ? "visible" : "hidden";
+        card.style.transform = transform;
+        card.style.visibility = "visible";
         if (
-          slot.visible &&
-          wasVisible &&
           positioned.current.has(pid) &&
           !instant &&
           !reset &&
@@ -151,21 +133,28 @@ function CpuScene({
             pid === state.current.running &&
             previousState.current?.incoming.includes(pid) &&
             readyBounds;
-          const keyframes: Keyframe[] = [
-            { transform: from },
-            ...(admitted
-              ? [
-                  {
-                    transform: `translate(${readyBounds.left - bounds.left}px,${readyBounds.top - bounds.top + 54}px)`,
-                    offset: 0.45,
-                  },
-                ]
-              : []),
-            { transform },
-          ];
+          const origin = new DOMMatrixReadOnly(from);
+          const dx = x - origin.m41, dy = y - origin.m42;
+          const distance = Math.hypot(dx, dy);
+          // A quadratic arc has no corner at queue admission. Retarget from the
+          // current painted position when another scheduling event interrupts it.
+          const bend = Math.min(32, distance * 0.1);
+          const cx = admitted
+            ? readyBounds.left - bounds.left
+            : (origin.m41 + x) / 2 + (distance ? -dy / distance * bend : 0);
+          const cy = admitted
+            ? readyBounds.top - bounds.top + 54
+            : (origin.m42 + y) / 2 + (distance ? dx / distance * bend : 0);
+          const keyframes: Keyframe[] = Array.from({ length: 13 }, (_, index) => {
+            const t = index / 12, u = 1 - t;
+            return {
+              transform: `translate(${u * u * origin.m41 + 2 * u * t * cx + t * t * x}px,${u * u * origin.m42 + 2 * u * t * cy + t * t * y}px)`,
+              offset: t,
+            };
+          });
           const animation = card.animate(keyframes, {
             duration,
-            easing: "cubic-bezier(.22,1,.36,1)",
+            easing: "cubic-bezier(.4,0,.2,1)",
             fill: "none",
           });
           animation.playbackRate = playback.current.speed;
@@ -257,7 +246,11 @@ function CpuScene({
   );
   return (
     <>
-      <div className="system-grid persistent-scene" ref={root}>
+      <div
+        className={`system-grid persistent-scene ${reset ? "is-reset" : ""}`}
+        ref={root}
+        style={{ "--scene-process-count": result.processes.length } as CSSProperties}
+      >
         {zone("Incoming", snapshot.incoming)}
         <section className="system-zone ready-zone">
           <h3>

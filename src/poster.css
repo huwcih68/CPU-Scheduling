@@ -5,6 +5,10 @@
 /* OS Visualizer — print-inspired workspace.
    Warm actions, cool instruments. Scoped palettes keep mixed surfaces legible. */
 :root {
+  --pid-shadow: 0 2px 4px #00000020;
+  --tile-shadow: 0 2px 6px #00000018;
+  --pid-glow: 34%;
+  --tile-glow: 16%;
   font-family: "Lora", Georgia, serif;
   --bg: #121b22;
   --surface: #1b2730;
@@ -32,6 +36,10 @@
   --type-card: 18px;
 }
 :root[data-theme="light"] {
+  --pid-shadow: 0 5px 10px #10273738;
+  --tile-shadow: 0 8px 20px #10273718;
+  --pid-glow: 0%;
+  --tile-glow: 0%;
   --bg: #f2efe7;
   --surface: #fcfaf4;
   --surface2: #eae7de;
@@ -49,6 +57,10 @@
 }
 @media (prefers-color-scheme: light) {
   :root[data-theme="system"] {
+    --pid-shadow: 0 5px 10px #10273738;
+    --tile-shadow: 0 8px 20px #10273718;
+    --pid-glow: 0%;
+    --tile-glow: 0%;
     --bg: #f2efe7;
     --surface: #fcfaf4;
     --surface2: #eae7de;
@@ -281,6 +293,7 @@ main, .os-memory main { max-width: 1760px; padding-inline: 32px; }
 .algorithm-item[data-algorithm="mlfq"] { --algorithm-color: #6de6b1; }
 .algorithm-item[data-algorithm="cfs"] { --algorithm-color: #ff8a76; }
 .algo-grid .algorithm-item {
+  box-shadow: var(--tile-shadow), 0 0 18px color-mix(in srgb, var(--algorithm-color) var(--tile-glow), transparent);
   background: color-mix(in srgb, var(--algorithm-color) 17%, var(--surface));
   border-color: color-mix(in srgb, var(--algorithm-color) 48%, var(--border));
   border-top: 4px solid var(--algorithm-color);
@@ -336,6 +349,7 @@ main, .os-memory main { max-width: 1760px; padding-inline: 32px; }
 /* A PID keeps the same fill through input, queue, CPU and Gantt. */
 .persistent-scene .process-card,
 .persistent-scene .process-card.is-complete {
+  box-shadow: var(--pid-shadow), 0 0 10px color-mix(in srgb, var(--process) var(--pid-glow), transparent);
   background: var(--process);
   color: var(--process-ink);
   border: 1px solid color-mix(in srgb, var(--process-ink) 35%, var(--process));
@@ -365,12 +379,40 @@ main, .os-memory main { max-width: 1760px; padding-inline: 32px; }
 .persistent-scene .process-card.selected { outline: 2px solid var(--text); outline-offset: 2px; }
 .persistent-scene .process-card:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 .persistent-scene .cpu-core.busy {
+  box-shadow: 0 0 18px color-mix(in srgb, var(--core) 25%, transparent);
   background: #122a3b;
   border: 2px solid var(--core);
   color: #f3f5f7;
 }
 .persistent-scene .cpu-core.busy .chip-pins > small { color: #c5d6e0; }
 .persistent-scene .cpu-core.busy .chip-pins > svg { color: var(--core); }
+/* All process slots stay in the scene; no three-card scroll window or culling. */
+.persistent-scene {
+  min-height: max(360px, calc(var(--scene-process-count, 1) * 104px + 96px));
+  padding-top: 20px;
+  padding-bottom: 32px;
+}
+.persistent-scene .system-zone > .card-stack,
+.persistent-scene .ready-scroll {
+  max-height: none;
+  overflow: visible;
+  scrollbar-gutter: auto;
+}
+.persistent-scene .card-stack { padding: 4px; }
+.persistent-scene .process-card { transform-origin: center; }
+.persistent-scene.is-reset .process-card { transition: none; }
+.persistent-scene.is-reset .completion-check path { animation: none; }
+:root[data-theme="light"] .persistent-scene .cpu-core.busy {
+  box-shadow: 0 8px 20px #10273730;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] .persistent-scene .cpu-core.busy {
+    box-shadow: 0 8px 20px #10273730;
+  }
+}
+@media (max-width: 1279px) {
+  .persistent-scene { min-height: max(600px, calc(var(--scene-process-count, 1) * 104px + 400px)); }
+}
 footer { padding-block: 20px; font-size: 12px; }
 @media (min-width: 1600px) {
   .workspace { grid-template-columns: 392px minmax(0, 1fr); }
