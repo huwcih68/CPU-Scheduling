@@ -2,24 +2,23 @@
 @import "@fontsource/lora/vietnamese-400.css";
 @import "@fontsource/lora/latin-500.css";
 @import "@fontsource/lora/vietnamese-500.css";
-/* OS Visualizer — print-inspired workspace.
-   Warm actions, cool instruments. Scoped palettes keep mixed surfaces legible. */
+/* OS Visualizer — navy workspace with slate surfaces and process accents. */
 :root {
   --pid-shadow: 0 2px 4px #00000020;
   --tile-shadow: 0 2px 6px #00000018;
   --pid-glow: 34%;
   --tile-glow: 16%;
   font-family: "Lora", Georgia, serif;
-  --bg: #121b22;
-  --surface: #1b2730;
-  --surface2: #25343e;
-  --border: #3a4b56;
-  --text: #f3f0e7;
-  --muted: #b3bec5;
+  --bg: #0b1424;
+  --surface: #152238;
+  --surface2: #20324a;
+  --border: #354b65;
+  --text: #edf3fc;
+  --muted: #a9bbd1;
   --primary: #ffac70;
   --cyan: #69e5f5;
   --accent: #69e5f5;
-  --control-hover: #304551;
+  --control-hover: #2a405b;
   --success: #9ecdb5;
   --danger: #f2aa8a;
   --poster-warm: #ffac70;
@@ -40,16 +39,16 @@
   --tile-shadow: 0 8px 20px #10273718;
   --pid-glow: 0%;
   --tile-glow: 0%;
-  --bg: #f2efe7;
-  --surface: #fcfaf4;
-  --surface2: #eae7de;
-  --border: #d0cec5;
+  --bg: #edf2f8;
+  --surface: #ffffff;
+  --surface2: #e2eaf4;
+  --border: #c5d2e2;
   --text: #1c303d;
   --muted: #54636b;
   --primary: #b74726;
   --cyan: #245e7d;
   --accent: #245e7d;
-  --control-hover: #e3e5e0;
+  --control-hover: #d8e4f1;
   --success: #28684e;
   --danger: #a9432c;
   --poster-rose-ink: #a22f55;
@@ -61,16 +60,16 @@
     --tile-shadow: 0 8px 20px #10273718;
     --pid-glow: 0%;
     --tile-glow: 0%;
-    --bg: #f2efe7;
-    --surface: #fcfaf4;
-    --surface2: #eae7de;
-    --border: #d0cec5;
+    --bg: #edf2f8;
+    --surface: #ffffff;
+    --surface2: #e2eaf4;
+    --border: #c5d2e2;
     --text: #1c303d;
     --muted: #54636b;
     --primary: #b74726;
     --cyan: #245e7d;
     --accent: #245e7d;
-    --control-hover: #e3e5e0;
+    --control-hover: #d8e4f1;
     --success: #28684e;
     --danger: #a9432c;
     --poster-rose-ink: #a22f55;
@@ -85,13 +84,13 @@
   grid-template-columns: 72px minmax(0, 1fr);
 }
 .module-sidebar {
-  --surface: #172b38;
-  --surface2: #263e4b;
-  --text: #f3f0e7;
-  --muted: #b5c4cb;
+  --surface: #101c30;
+  --surface2: #20324a;
+  --text: #edf3fc;
+  --muted: #a9bbd1;
   --cyan: #9bd0e9;
-  --border: #3c5260;
-  --control-hover: #263e4b;
+  --border: #354b65;
+  --control-hover: #2a405b;
   color: var(--text);
   border-right: 0;
 }
@@ -134,8 +133,8 @@ h1, h2, h3, .cpu-empty > strong {
 }
 .module-link { font-size: 14px; border-radius: 4px; }
 .module-link.active {
-  background: #f1ecdf;
-  color: #172b38;
+  background: #dce9f8;
+  color: #14263e;
 }
 .module-indicator { background: #c45c34; }
 .sidebar-label { font-weight: 400; }
@@ -212,58 +211,17 @@ main, .os-memory main { max-width: 1760px; padding-inline: 32px; }
 .process-editor input:not([type="color"]) { min-height: 40px; }
 .config-fields label { font-size: 13px; }
 .input-panel .disclosure-trigger { font-size: 14px; font-weight: 500; }
-/* The instrument is a contrasting sheet, independent of the surrounding theme. */
+/* Simulation panels share the workspace palette in every theme. */
 .live-panel,
 .replacement-page .memory-panel {
-  --bg: #e6e2d8;
-  --surface: #f1ecdf;
-  --surface2: #e3e0d5;
-  --border: #c6c9bf;
-  --text: #1c303d;
-  --muted: #51636c;
-  --cyan: #245e7d;
-  --accent: #245e7d;
-  --success: #28684e;
-  --danger: #a9432c;
-  --entity-tone: 50%;
   color: var(--text);
   background: var(--surface);
   border-color: var(--border);
 }
 .live-panel > .panel-heading { border-bottom-color: var(--border); }
-:root[data-theme="light"] :is(.live-panel, .memory-panel) {
-  --bg: #142632;
-  --surface: #1c3443;
-  --surface2: #294958;
-  --border: #4a6673;
-  --text: #f3f0e7;
-  --muted: #b7ccd7;
-  --cyan: #9bd0e9;
-  --accent: #9bd0e9;
-  --success: #a5d3b8;
-  --danger: #f2aa8a;
-  --entity-tone: 100%;
-}
-:root[data-theme="light"] .cpu-empty > svg { color: #f0986a; }
-@media (prefers-color-scheme: light) {
-  :root[data-theme="system"] :is(.live-panel, .memory-panel) {
-    --bg: #142632;
-    --surface: #1c3443;
-    --surface2: #294958;
-    --border: #4a6673;
-    --text: #f3f0e7;
-    --muted: #b7ccd7;
-    --cyan: #9bd0e9;
-    --accent: #9bd0e9;
-    --success: #a5d3b8;
-    --danger: #f2aa8a;
-    --entity-tone: 100%;
-  }
-  :root[data-theme="system"] .cpu-empty > svg { color: #f0986a; }
-}
 .live-panel .core-status { background: transparent; color: var(--muted); border-color: var(--border); }
 .cpu-empty { min-height: 252px; gap: 12px; }
-.cpu-empty > svg { width: 40px; height: 40px; color: #b74726; }
+.cpu-empty > svg { width: 40px; height: 40px; color: var(--cyan); }
 .cpu-empty > strong { font-size: 24px; font-weight: 500; }
 .cpu-empty > span { font-size: 14px; }
 .pipeline-preview { margin-top: 16px; font-size: 12px; gap: 8px; flex-wrap: wrap; justify-content: center; }
@@ -380,7 +338,7 @@ main, .os-memory main { max-width: 1760px; padding-inline: 32px; }
 .persistent-scene .process-card:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 .persistent-scene .cpu-core.busy {
   box-shadow: 0 0 18px color-mix(in srgb, var(--core) 25%, transparent);
-  background: #122a3b;
+  background: #10253f;
   border: 2px solid var(--core);
   color: #f3f5f7;
 }
