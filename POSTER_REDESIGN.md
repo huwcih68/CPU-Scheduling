@@ -2,6 +2,13 @@ GATE: OPEN 26 (rounds used up)
 
 # OS Visualizer — poster kỹ thuật
 
+## Cập nhật theo yêu cầu font có chân và neon
+
+- Lora 400/500 được đóng gói cục bộ, gồm Latin và tiếng Việt: dùng cho tiêu đề, tên thuật toán và nội dung đọc. Controls giữ Be Vietnam Pro, các số liệu giữ mono
+- Bổ sung lime neon, cyan, cam, hồng, vàng và lục vào palette tiến trình mặc định và trang nhớ. Nút chạy dùng lime với chữ mực; dark mode có quầng sáng nhẹ, tĩnh. Các thẻ và biểu đồ phối màu luân phiên, light mode dùng màu chữ đậm tương ứng để giữ tương phản
+- Không ghi đè màu người dùng đã lưu. Build, lint, browser smoke và UI layout đều qua; xác nhận font Lora đã tải trong browser, hai theme và mobile không tràn ngang
+- Ảnh cập nhật: `artifacts/neon/dark.png`, `light.png`, `algorithms.png`, `mobile.png`
+
 ## Hướng thiết kế
 
 Software: ứng dụng thực hành hệ điều hành, không phải landing page bán phần mềm.
