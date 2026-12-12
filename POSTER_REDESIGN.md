@@ -68,88 +68,171 @@ Phương pháp unslop: Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), C
 ## Gate output (unmodified)
 
 ```text
-gate: checking http://localhost:5173/ (software); this takes a few minutes on a CPU Chrome
-gate: rounds used up; 26 FAIL open
-  FAIL no-visual        main#main > div "Mô phỏng CPU"  [1440, 390]
-       no picture, effect or mock in this section; a feature section needs a visual
-       fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
-  FAIL button-styles    (one screen)  [1440, 390]
-       5 button styles on one screen: soft, fill #25343e, outline #3a4b56 ("Fit"); soft, fill #f1ecdf ("CPU Scheduling"); soft, outline #3c5260 ("Collapse"); square, fill #8ac6e5 ("Mô phỏng"); soft, fill #f0986a, outline #f0986
-       fix: one primary and one secondary button: one shape, one height per size, one label size
-  FAIL copy-actions     div.workspace > aside.panel.input-panel > div.input-actions:nth-of-type(3) > button:nth-of  [1440, 390]
-       8 actions in the hero ("Run Simulation", "Thêm", "Ngẫu nhiên", "Mẫu", "Lưu scenario", "−", "+", "Fit"); at most 2
-       fix: few actions, one wording: at most 2 in the hero, the main action word for word in nav, hero and close
-  FAIL field-label      tr:nth-of-type(1) > td:nth-of-type(1) > span.pid-cell > input:nth-of-type(1)  [1440]
-       a input[type=color] without a label you can see: only an aria-label names it
-       fix: put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no label
-  FAIL field-label      tr:nth-of-type(1) > td:nth-of-type(1) > span.pid-cell > input:nth-of-type(2)  [1440]
-       a input[type=text] without a label you can see: only an aria-label names it
-       fix: put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no label
-  FAIL field-label      tbody > tr:nth-of-type(1) > td:nth-of-type(2) > input  [1440]
-       a input[type=number] without a label you can see: only an aria-label names it
-       fix: put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no label
-  FAIL field-label      tbody > tr:nth-of-type(1) > td:nth-of-type(3) > input  [1440]
-       a input[type=number] without a label you can see: only an aria-label names it
-       fix: put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no label
-  FAIL field-label      tr:nth-of-type(2) > td:nth-of-type(1) > span.pid-cell > input:nth-of-type(1)  [1440]
-       a input[type=color] without a label you can see: only an aria-label names it
-       fix: put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no label
-  FAIL field-label      tr:nth-of-type(2) > td:nth-of-type(1) > span.pid-cell > input:nth-of-type(2)  [1440]
-       a input[type=text] without a label you can see: only an aria-label names it
-       fix: put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no label
-  FAIL moment-none      (the page)  [1440]
-       a software page (--type) deals no moment: every kind carries one, two on a long page (moments.md)
-       fix: deal one (moments.mjs pick --page software) and mount it in its own section
-  FAIL hero-screen      main#main > div "01 / CPU SchedulingMô phỏng CPUSRTF · 4 "  [1440]
-       the hero ends at 1336px on a 900px screen, 436px below the fold: it ends at the fold, 1px either way (SR-1)
-       fix: make the hero exactly one screen (height: 100svh, its content fitted inside), never taller or shorter
-  FAIL section-height   div#root > div.app.app-shell > div.app-content > footer "OS VisualizerSingle core · one CP  [1440]
-       the section is 60px tall (0.1 screens), 840px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)
-       fix: set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit
-  FAIL section-height   main#main > div "01 / CPU SchedulingMô phỏng CPUSRTF · 4 "  [1440]
-       the section starts at 64px, 64px below the screen grid (0 x 900px): sections start on whole screens (SR-2)
-       fix: make every section above it exactly one or two screens tall, so this one starts on a whole screen
-  FAIL one-section      div#root > div.app.app-shell > div.app-content > footer "OS VisualizerSingle core · one CP  [1440]
-       the screen at scroll 528px (the top of section 2) shows 60px of section 2 beside section 1: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)
-       fix: make each section exactly one screen or two, so a screen shows one section and no neighbour peeks
-  FAIL one-section      main#main > div "01 / CPU SchedulingMô phỏng CPUSRTF · 4 "  [1440]
-       a <div> sits directly in <main>: every part of <main> is a <section> (SR-4)
-       fix: put every block of <main> in a <section>, and give a band its own section instead of a ground inside one
-  FAIL one-heading      aside.panel.input-panel > div.panel-heading > div > h2 "Tiến trình"  [1440]
-       the hero holds an h2 (3): its heading is the h1, and an h2 opens the next section (SR-5)
-       fix: give each section one h2, first in its .wrap, and the hero only its h1
-  FAIL container-edges  main#main > div "01 / CPU SchedulingMô phỏng CPUSRTF · 4 "  [1440]
-       the content of section 1 runs 256px from the left and 36px from the right (read from its outermost blocks: no .wrap): 256 and 36px are not one margin; the margin is 64-120px at 1440px (one container, equal margins, 2px e
-       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
-  FAIL container-edges  div#root > div.app.app-shell > div.app-content > footer "OS VisualizerSingle core · one CP  [1440]
-       the content of section 2 runs 256px from the left and 36px from the right (read from its outermost blocks: no .wrap): 256 and 36px are not one margin; the margin is 64-120px at 1440px (one container, equal margins, 2px e
-       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
-  FAIL container-edges  div#root > div.app.app-shell > div.app-content > header.topbar "OS LABOPERATING SYSTEM LAB  [1440]
-       the nav's content runs 256px from the left and 41px from the right (read from its outermost blocks: no .wrap): 256 and 41px are not one margin; the margin is 64-120px at 1440px (one container, equal margins, 2px either w
-       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
-  FAIL container-edges  div#root "Skip to contentOS VisualizerOperating Sy"  [1440]
-       a <div> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)
-       fix: build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing
-  FAIL container-edges  div.main-column > section.panel.gantt-panel > div.gantt-empty > p "Chạy mô phỏng để xem ti  [1440]
-       1 text block starts on a left line at x 911, 655px from the container's left: text starts on the container's left, or on one split line (x 744, 842, 940) (SR-6)
-       fix: start the text on the container's left, or on the one split line every split shares
-  FAIL container-edges  div.main-column > section.panel.live-panel > div.cpu-empty > span "Chọn thuật toán và chạy  [1440]
-       1 text block starts on a left line at x 900, 644px from the container's left: text starts on the container's left, or on one split line (x 744, 842, 940) (and 6 more like it: x 835, x 661, "CPU Core t = 0") (SR-6)
-       fix: start the text on the container's left, or on the one split line every split shares
-  FAIL split-pair       main#main > div > div.page-title.simulator-title "01 / CPU SchedulingMô phỏng CPUSRTF · 4   [1440]
-       the two columns of the split start 33px apart at the top (centred on each other): a split's columns are top-aligned, 8px either way (SR-8)
-       fix: top-align both columns of the split (align-items: start)
-  FAIL split-pair       main#main > div > div.workspace "Tiến trìnhThuật toánFCFSSJFSRTFRound Rob"  [1440]
-       the split's left column starts with a picture or a box, not text: text left, the visual right, on every split (SR-8)
-       fix: put the text in the left column and the visual in the right, on every split
-  FAIL button-styles    (the page)  [390]
-       4 button styles on the page: soft, fill #f1ecdf x1 ("CPU Scheduling"); square, fill #8ac6e5 x1 ("Mô phỏng"); soft, fill #f0986a, outline #f0986a x1 ("Run Simulation"); soft, fill #25343e, outline #3a4b56 x5 ("Thêm")
-       fix: one primary and one secondary button: one shape, one height per size, one label size
-  FAIL container        page  [1440, 390]
-       no .wrap
-       fix: put the content in one .wrap
-  29 WARN (not blocking), first: fold-card main#main > div > div.workspace > aside.; fold-cut div.workspace > aside.panel.input-panel ; pinned div#root > div.app.app-shell > aside.mod; button-styles (the page); copy-buttons div#root > div.app.app-shell > aside.mod
-Stop fixing: put these open FAILs and the waivers in your report, then finish.
-GATE: OPEN 26 (rounds used up)
+gate: checking http://localhost:5173/ (software); this takes a few minutes on a CPU Chrome
+
+gate: rounds used up; 26 FAIL open
+
+  FAIL no-visual        main#main > div "Mô phỏng CPU"  [1440, 390]
+
+       no picture, effect or mock in this section; a feature section needs a visual
+
+       fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
+
+  FAIL button-styles    (one screen)  [1440, 390]
+
+       5 button styles on one screen: soft, fill #25343e, outline #3a4b56 ("Fit"); soft, fill #f1ecdf ("CPU Scheduling"); soft, outline #3c5260 ("Collapse"); square, fill #8ac6e5 ("Mô phỏng"); soft, fill #f0986a, outline #f0986
+
+       fix: one primary and one secondary button: one shape, one height per size, one label size
+
+  FAIL copy-actions     div.workspace > aside.panel.input-panel > div.input-actions:nth-of-type(3) > button:nth-of  [1440, 390]
+
+       8 actions in the hero ("Run Simulation", "Thêm", "Ngẫu nhiên", "Mẫu", "Lưu scenario", "−", "+", "Fit"); at most 2
+
+       fix: few actions, one wording: at most 2 in the hero, the main action word for word in nav, hero and close
+
+  FAIL field-label      tr:nth-of-type(1) > td:nth-of-type(1) > span.pid-cell > input:nth-of-type(1)  [1440]
+
+       a input[type=color] without a label you can see: only an aria-label names it
+
+       fix: put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no label
+
+  FAIL field-label      tr:nth-of-type(1) > td:nth-of-type(1) > span.pid-cell > input:nth-of-type(2)  [1440]
+
+       a input[type=text] without a label you can see: only an aria-label names it
+
+       fix: put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no label
+
+  FAIL field-label      tbody > tr:nth-of-type(1) > td:nth-of-type(2) > input  [1440]
+
+       a input[type=number] without a label you can see: only an aria-label names it
+
+       fix: put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no label
+
+  FAIL field-label      tbody > tr:nth-of-type(1) > td:nth-of-type(3) > input  [1440]
+
+       a input[type=number] without a label you can see: only an aria-label names it
+
+       fix: put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no label
+
+  FAIL field-label      tr:nth-of-type(2) > td:nth-of-type(1) > span.pid-cell > input:nth-of-type(1)  [1440]
+
+       a input[type=color] without a label you can see: only an aria-label names it
+
+       fix: put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no label
+
+  FAIL field-label      tr:nth-of-type(2) > td:nth-of-type(1) > span.pid-cell > input:nth-of-type(2)  [1440]
+
+       a input[type=text] without a label you can see: only an aria-label names it
+
+       fix: put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no label
+
+  FAIL moment-none      (the page)  [1440]
+
+       a software page (--type) deals no moment: every kind carries one, two on a long page (moments.md)
+
+       fix: deal one (moments.mjs pick --page software) and mount it in its own section
+
+  FAIL hero-screen      main#main > div "01 / CPU SchedulingMô phỏng CPUSRTF · 4 "  [1440]
+
+       the hero ends at 1336px on a 900px screen, 436px below the fold: it ends at the fold, 1px either way (SR-1)
+
+       fix: make the hero exactly one screen (height: 100svh, its content fitted inside), never taller or shorter
+
+  FAIL section-height   div#root > div.app.app-shell > div.app-content > footer "OS VisualizerSingle core · one CP  [1440]
+
+       the section is 60px tall (0.1 screens), 840px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)
+
+       fix: set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit
+
+  FAIL section-height   main#main > div "01 / CPU SchedulingMô phỏng CPUSRTF · 4 "  [1440]
+
+       the section starts at 64px, 64px below the screen grid (0 x 900px): sections start on whole screens (SR-2)
+
+       fix: make every section above it exactly one or two screens tall, so this one starts on a whole screen
+
+  FAIL one-section      div#root > div.app.app-shell > div.app-content > footer "OS VisualizerSingle core · one CP  [1440]
+
+       the screen at scroll 528px (the top of section 2) shows 60px of section 2 beside section 1: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)
+
+       fix: make each section exactly one screen or two, so a screen shows one section and no neighbour peeks
+
+  FAIL one-section      main#main > div "01 / CPU SchedulingMô phỏng CPUSRTF · 4 "  [1440]
+
+       a <div> sits directly in <main>: every part of <main> is a <section> (SR-4)
+
+       fix: put every block of <main> in a <section>, and give a band its own section instead of a ground inside one
+
+  FAIL one-heading      aside.panel.input-panel > div.panel-heading > div > h2 "Tiến trình"  [1440]
+
+       the hero holds an h2 (3): its heading is the h1, and an h2 opens the next section (SR-5)
+
+       fix: give each section one h2, first in its .wrap, and the hero only its h1
+
+  FAIL container-edges  main#main > div "01 / CPU SchedulingMô phỏng CPUSRTF · 4 "  [1440]
+
+       the content of section 1 runs 256px from the left and 36px from the right (read from its outermost blocks: no .wrap): 256 and 36px are not one margin; the margin is 64-120px at 1440px (one container, equal margins, 2px e
+
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+
+  FAIL container-edges  div#root > div.app.app-shell > div.app-content > footer "OS VisualizerSingle core · one CP  [1440]
+
+       the content of section 2 runs 256px from the left and 36px from the right (read from its outermost blocks: no .wrap): 256 and 36px are not one margin; the margin is 64-120px at 1440px (one container, equal margins, 2px e
+
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+
+  FAIL container-edges  div#root > div.app.app-shell > div.app-content > header.topbar "OS LABOPERATING SYSTEM LAB  [1440]
+
+       the nav's content runs 256px from the left and 41px from the right (read from its outermost blocks: no .wrap): 256 and 41px are not one margin; the margin is 64-120px at 1440px (one container, equal margins, 2px either w
+
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+
+  FAIL container-edges  div#root "Skip to contentOS VisualizerOperating Sy"  [1440]
+
+       a <div> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)
+
+       fix: build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing
+
+  FAIL container-edges  div.main-column > section.panel.gantt-panel > div.gantt-empty > p "Chạy mô phỏng để xem ti  [1440]
+
+       1 text block starts on a left line at x 911, 655px from the container's left: text starts on the container's left, or on one split line (x 744, 842, 940) (SR-6)
+
+       fix: start the text on the container's left, or on the one split line every split shares
+
+  FAIL container-edges  div.main-column > section.panel.live-panel > div.cpu-empty > span "Chọn thuật toán và chạy  [1440]
+
+       1 text block starts on a left line at x 900, 644px from the container's left: text starts on the container's left, or on one split line (x 744, 842, 940) (and 6 more like it: x 835, x 661, "CPU Core t = 0") (SR-6)
+
+       fix: start the text on the container's left, or on the one split line every split shares
+
+  FAIL split-pair       main#main > div > div.page-title.simulator-title "01 / CPU SchedulingMô phỏng CPUSRTF · 4   [1440]
+
+       the two columns of the split start 33px apart at the top (centred on each other): a split's columns are top-aligned, 8px either way (SR-8)
+
+       fix: top-align both columns of the split (align-items: start)
+
+  FAIL split-pair       main#main > div > div.workspace "Tiến trìnhThuật toánFCFSSJFSRTFRound Rob"  [1440]
+
+       the split's left column starts with a picture or a box, not text: text left, the visual right, on every split (SR-8)
+
+       fix: put the text in the left column and the visual in the right, on every split
+
+  FAIL button-styles    (the page)  [390]
+
+       4 button styles on the page: soft, fill #f1ecdf x1 ("CPU Scheduling"); square, fill #8ac6e5 x1 ("Mô phỏng"); soft, fill #f0986a, outline #f0986a x1 ("Run Simulation"); soft, fill #25343e, outline #3a4b56 x5 ("Thêm")
+
+       fix: one primary and one secondary button: one shape, one height per size, one label size
+
+  FAIL container        page  [1440, 390]
+
+       no .wrap
+
+       fix: put the content in one .wrap
+
+  29 WARN (not blocking), first: fold-card main#main > div > div.workspace > aside.; fold-cut div.workspace > aside.panel.input-panel ; pinned div#root > div.app.app-shell > aside.mod; button-styles (the page); copy-buttons div#root > div.app.app-shell > aside.mod
+
+Stop fixing: put these open FAILs and the waivers in your report, then finish.
+
+GATE: OPEN 26 (rounds used up)
+
 
 ```
