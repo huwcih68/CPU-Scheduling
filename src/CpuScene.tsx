@@ -10,6 +10,17 @@ import type {
   Snapshot,
 } from "./engine/types";
 
+// Choose readable ink for the user's process colour, including custom dark fills.
+function processInk(color: string) {
+  const channels = [1, 3, 5].map((offset) => {
+    const value = parseInt(color.slice(offset, offset + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+  if ((luminance + 0.05) / 0.059 >= 4.5) return "#101820";
+  return 1.05 / (luminance + 0.05) >= 4.5 ? "#ffffff" : "#000000";
+}
+
 /** Each PID owns one DOM node for its entire run. Slots define layout; only
  * transforms move the persistent cards. All geometry reads precede writes. */
 function CpuScene({
@@ -357,9 +368,9 @@ const ProcessCard = memo(function ProcessCard({
     <button
       data-process={p.pid}
       data-remaining={remaining}
-      className={`process-card ${selected ? "selected" : ""} ${done ? "is-complete" : ""}`}
+      className={`process-card ${selected ? "selected" : ""} ${done ? "is-complete" : ""} ${running ? "is-running" : ""}`}
       onClick={() => onSelect(p.pid)}
-      style={{ "--process": p.color } as CSSProperties}
+      style={{ "--process": p.color, "--process-ink": processInk(p.color) } as CSSProperties}
       aria-label={`${p.pid}, ${done ? "hoàn thành" : running ? "đang chạy" : "đang chờ"}`}
     >
       <span className="process-dot" />

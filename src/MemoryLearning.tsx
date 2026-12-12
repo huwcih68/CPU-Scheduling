@@ -135,6 +135,7 @@ export default function MemoryLearning({
           <motion.article
             layout
             className="panel algorithm-item"
+            data-algorithm={a}
             key={a}
             initial={false}
             animate={{ opacity: 1, y: 0 }}

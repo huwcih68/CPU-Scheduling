@@ -4,6 +4,13 @@ GATE: OPEN 26 (rounds used up)
 
 ## Cập nhật theo yêu cầu font có chân và neon
 
+### Màu riêng cho thuật toán và tiến trình CPU
+
+- Mỗi thuật toán CPU có một màu cố định theo mã thuật toán: FCFS cyan, SJF cam, SRTF hồng, RR lime, Priority vàng, MLQ lam, MLFQ mint, CFS coral. Sáu thuật toán bộ nhớ cũng có sáu màu riêng. Đầu thẻ dùng nguyên màu, thân thẻ dùng tint tương ứng; không lặp bốn màu theo vị trí nữa
+- Thẻ P dùng nguyên màu tiến trình làm nền xuyên suốt Incoming → Ready Queue → CPU → Completed. CPU đang chạy có nền xanh mực và border theo P; PID, trạng thái và completion check vẫn phân biệt được ngoài màu
+- Chữ trên P tính theo luminance màu người dùng, chọn ink sáng/tối đủ tương phản. Progress dùng màu ink đối lập; selected/focus có outline riêng
+- Kiểm tra: build/lint qua; full browser suite qua với 8 CPU algorithms, 6 memory algorithms, 10 views, 6 widths, 2 themes. Kiểm tra riêng xác nhận 8/6 màu thẻ khác nhau; màu P đen/trắng tự chọn ink đúng; mobile không tràn ngang. Ảnh tại `artifacts/identity/`
+
 - Lora 400/500 được đóng gói cục bộ, gồm Latin và tiếng Việt: dùng cho tiêu đề, tên thuật toán và nội dung đọc. Controls giữ Be Vietnam Pro, các số liệu giữ mono
 - Bổ sung lime neon, cyan, cam, hồng, vàng và lục vào palette tiến trình mặc định và trang nhớ. Nút chạy dùng lime với chữ mực; dark mode có quầng sáng nhẹ, tĩnh. Các thẻ và biểu đồ phối màu luân phiên, light mode dùng màu chữ đậm tương ứng để giữ tương phản
 - Không ghi đè màu người dùng đã lưu. Build, lint, browser smoke và UI layout đều qua; xác nhận font Lora đã tải trong browser, hai theme và mobile không tràn ngang

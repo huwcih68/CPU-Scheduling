@@ -271,13 +271,34 @@ main, .os-memory main { max-width: 1760px; padding-inline: 32px; }
 .stat:first-child { border-top: 3px solid var(--poster-warm); padding-top: 17px; }
 .detail-grid { grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 24px; }
 .algo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.algorithm-item { border-top: 3px solid var(--poster-cool); }
-.algorithm-item:nth-child(even) { border-top-color: var(--poster-warm); }
-.algorithm-item:nth-child(4n + 3) { border-top-color: var(--poster-rose); }
-.algorithm-item:nth-child(4n + 4) { border-top-color: var(--poster-lime); }
-.algorithm-item:nth-child(4n + 2) .algorithm-icon { color: var(--primary); }
-.algorithm-item:nth-child(4n + 3) .algorithm-icon { color: var(--poster-rose-ink); }
-.algorithm-item:nth-child(4n + 4) .algorithm-icon { color: var(--poster-lime-ink); }
+.algorithm-item { --algorithm-color: #69e5f5; }
+.algorithm-item[data-algorithm="fcfs"], .algorithm-item[data-algorithm="fifo"] { --algorithm-color: #69e5f5; }
+.algorithm-item[data-algorithm="sjf"], .algorithm-item[data-algorithm="lru"] { --algorithm-color: #ffac70; }
+.algorithm-item[data-algorithm="srtf"], .algorithm-item[data-algorithm="optimal"] { --algorithm-color: #ff8db7; }
+.algorithm-item[data-algorithm="rr"], .algorithm-item[data-algorithm="clock"] { --algorithm-color: #d7ff62; }
+.algorithm-item[data-algorithm="priority"], .algorithm-item[data-algorithm="lfu"] { --algorithm-color: #ffda62; }
+.algorithm-item[data-algorithm="mlq"], .algorithm-item[data-algorithm="mfu"] { --algorithm-color: #8cb9ff; }
+.algorithm-item[data-algorithm="mlfq"] { --algorithm-color: #6de6b1; }
+.algorithm-item[data-algorithm="cfs"] { --algorithm-color: #ff8a76; }
+.algo-grid .algorithm-item {
+  background: color-mix(in srgb, var(--algorithm-color) 17%, var(--surface));
+  border-color: color-mix(in srgb, var(--algorithm-color) 48%, var(--border));
+  border-top: 4px solid var(--algorithm-color);
+}
+.algo-grid .algorithm-item .algorithm-open {
+  background: var(--algorithm-color);
+  color: #15232d;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+}
+.algo-grid .algorithm-item .algorithm-icon,
+.algo-grid .algorithm-item .algorithm-open > svg { color: #15232d; }
+.algo-grid .algorithm-item .algorithm-open:hover {
+  background: color-mix(in srgb, var(--algorithm-color) 82%, white);
+}
+.algo-grid .algorithm-item .algorithm-help {
+  border-top-color: color-mix(in srgb, var(--algorithm-color) 32%, var(--border));
+}
 .algorithm-open { min-height: 112px; padding: 24px 24px 12px; gap: 12px; }
 .algorithm-open h2 { font-size: 26px; font-weight: 500; line-height: 1.25; }
 .algorithm-icon {
@@ -288,7 +309,7 @@ main, .os-memory main { max-width: 1760px; padding-inline: 32px; }
 }
 .algorithm-summary, .algorithm-item .memory-principle { padding-inline: 24px; font-size: 15px; }
 .algorithm-help .disclosure-trigger { padding: 12px 24px; }
-.algorithm-item:hover { border-color: var(--cyan); }
+.algorithm-item:hover { border-color: var(--algorithm-color); }
 .lesson-card { grid-template-columns: 40px minmax(0, 1fr) auto; }
 .lesson-card h2 { font-size: 24px; font-weight: 500; }
 .scenario-card { border-top: 3px solid var(--poster-cool); }
@@ -312,6 +333,44 @@ main, .os-memory main { max-width: 1760px; padding-inline: 32px; }
 .legend-run { background: #8ac6e5; }
 .pseudocode div.current, .algo-picks label.picked { background: var(--surface2); }
 .comparison-insight { background: var(--surface2); border-color: var(--border); border-radius: 6px; }
+/* A PID keeps the same fill through input, queue, CPU and Gantt. */
+.persistent-scene .process-card,
+.persistent-scene .process-card.is-complete {
+  background: var(--process);
+  color: var(--process-ink);
+  border: 1px solid color-mix(in srgb, var(--process-ink) 35%, var(--process));
+  border-left: 5px solid var(--process-ink);
+  border-radius: 6px;
+  padding-left: 8px;
+}
+.persistent-scene .process-card .process-name,
+.persistent-scene .process-card small,
+.persistent-scene .process-card .process-state,
+.persistent-scene .process-card .completion-check {
+  color: var(--process-ink);
+}
+.persistent-scene .process-card .process-name { font-size: 20px; font-weight: 600; }
+.persistent-scene .process-card .process-state { font-weight: 500; }
+.persistent-scene .process-card .process-dot { background: var(--process-ink); border-radius: 50%; }
+.persistent-scene .process-card .progress {
+  height: 5px;
+  background: color-mix(in srgb, var(--process-ink) 15%, transparent);
+}
+.persistent-scene .process-card .progress i { background: var(--process-ink); }
+.persistent-scene .process-card:hover { background: var(--process); border-color: var(--process-ink); }
+.persistent-scene .process-card.is-running {
+  border: 3px solid var(--process-ink);
+  border-left-width: 5px;
+}
+.persistent-scene .process-card.selected { outline: 2px solid var(--text); outline-offset: 2px; }
+.persistent-scene .process-card:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+.persistent-scene .cpu-core.busy {
+  background: #122a3b;
+  border: 2px solid var(--core);
+  color: #f3f5f7;
+}
+.persistent-scene .cpu-core.busy .chip-pins > small { color: #c5d6e0; }
+.persistent-scene .cpu-core.busy .chip-pins > svg { color: var(--core); }
 footer { padding-block: 20px; font-size: 12px; }
 @media (min-width: 1600px) {
   .workspace { grid-template-columns: 392px minmax(0, 1fr); }

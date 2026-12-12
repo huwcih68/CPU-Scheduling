@@ -808,6 +808,7 @@ function App() {
                                 layout
                                 key={a}
                                 className="panel algorithm-item"
+                                data-algorithm={a}
                                 initial={false}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{
