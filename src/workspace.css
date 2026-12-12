@@ -1346,7 +1346,8 @@ main {
   padding: 0 28px 40px;
 }
 main:focus {
-  outline: none;
+  outline: 2px solid var(--cyan);
+  outline-offset: -4px;
 }
 .brand-mark {
   background: var(--surface2);

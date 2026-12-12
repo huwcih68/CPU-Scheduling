@@ -9,6 +9,7 @@ for (const [name, seconds] of Object.entries(motionTokens))
     `${seconds * 1000}ms`,
   );
 import "./workspace.css";
+import "./poster.css";
 const profiling =
   import.meta.env.DEV && new URLSearchParams(location.search).has("profile");
 const app = profiling ? (

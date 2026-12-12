@@ -136,8 +136,8 @@ function Gantt({
               height="6"
               patternUnits="userSpaceOnUse"
             >
-              <rect width="6" height="6" fill="#7c3aed" />
-              <path d="M3 0v6" stroke="#c4b5fd" />
+              <rect width="6" height="6" fill="#a64c2d" />
+              <path d="M3 0v6" stroke="#f1c5a9" />
             </pattern>
           </defs>
           <rect width={width} height={height} fill="transparent" />

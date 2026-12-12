@@ -12,7 +12,7 @@ import type { ReplacementResult } from "./engine/page-replacement";
 import { Counter, spring } from "./motion";
 
 export const pageColor = (page: number) =>
-  ["#99a9df", "#a8c5c0", "#d0b68b", "#b7a5cf", "#c89eaa", "#96b6cc"][
+  ["#8ac6e5", "#9ecdb5", "#e6bf74", "#ed9e72", "#d3a895", "#96b9c5"][
     Math.abs(page) % 6
   ];
 export default function MemoryScene({

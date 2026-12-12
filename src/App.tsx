@@ -791,7 +791,8 @@ function App() {
                   <>
                     {page === "overview" && (
                       <>
-                        <div className="page-title">
+                        <div className="page-title catalogue-title">
+                          <span className="page-index" aria-hidden="true">01 / CPU</span>
                           <h1>Thuật toán lập lịch CPU</h1>
                           <button
                             className="secondary"
@@ -842,8 +843,9 @@ function App() {
                     )}
                     {page === "simulator" && (
                       <>
-                        <div className="page-title">
+                        <div className="page-title simulator-title">
                           <div>
+                            <span className="page-index" aria-hidden="true">01 / CPU Scheduling</span>
                             <h1>Mô phỏng CPU</h1>
                             <p className="workspace-context">
                               {LABELS[config.algorithm]} <span>·</span>{" "}

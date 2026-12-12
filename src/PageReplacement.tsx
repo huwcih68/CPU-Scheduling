@@ -57,7 +57,7 @@ const ALGORITHMS: ReplacementAlgorithm[] = [
   "lfu",
   "mfu",
 ];
-const hues = [190, 265, 42, 135, 320, 15, 220, 85, 0, 175];
+const hues = [200, 18, 42, 155, 8, 190, 215, 80, 30, 175];
 const hue = (page: number) =>
   "hsl(" + hues[Math.abs(page) % hues.length] + " 64% 47%)";
 type Saved = {
@@ -266,6 +266,7 @@ function PageReplacement({
       <div className="replacement-page">
         <div className="page-title replacement-title">
           <div>
+            <span className="page-index" aria-hidden="true">02 / Memory management</span>
             <h1>
               {view === "overview"
                 ? "Page Replacement"
