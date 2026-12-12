@@ -212,7 +212,7 @@ function AlgorithmIcon({ algorithm }: { algorithm: Algorithm }) {
   const Icon = algorithmIcons[algorithm];
   return (
     <span className={`algorithm-icon icon-${algorithm}`}>
-      <Icon size={25} strokeWidth={1.6} aria-hidden="true" />
+      <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
     </span>
   );
 }
@@ -651,7 +651,7 @@ function App() {
             </motion.span>
           </div>
           <div className="sidebar-label">
-            {!sidebarCollapsed && "WORKSPACE"}
+            {!sidebarCollapsed && "Mô-đun"}
           </div>
           <LayoutGroup id="os-modules">
             {(
@@ -792,7 +792,7 @@ function App() {
                     {page === "overview" && (
                       <>
                         <div className="page-title">
-                          <h1>CPU Scheduling Algorithms</h1>
+                          <h1>Thuật toán lập lịch CPU</h1>
                           <button
                             className="secondary"
                             onClick={() => setPage("simulator")}
@@ -807,17 +807,12 @@ function App() {
                                 layout
                                 key={a}
                                 className="panel algorithm-item"
-                                initial={
-                                  reduced ? false : { opacity: 0, y: 14 }
-                                }
+                                initial={false}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{
-                                  delay: reduced
-                                    ? 0
-                                    : ALGORITHMS.indexOf(a) * 0.045,
+                                  delay: 0,
                                   layout: spring,
                                 }}
-                                whileHover={reduced ? undefined : { y: -3 }}
                               >
                                 <button
                                   className="algorithm-open"
@@ -946,7 +941,7 @@ function App() {
                             <section className="panel controls">
                               <div className="control-top">
                                 <span className="eyebrow">
-                                  SIMULATION CONTROLS
+                                  Điều khiển mô phỏng
                                 </span>
                                 <div className="mode-switch">
                                   {(
@@ -1665,7 +1660,7 @@ function App() {
                         {result && (
                           <section className="panel practice-panel">
                             <div>
-                              <span className="eyebrow">SELF CHECK</span>
+                              <span className="eyebrow">Tự kiểm tra</span>
                               <h2>Tự tính từng tiến trình</h2>
                               <p>
                                 Dùng bộ dữ liệu hiện tại với thuật toán{" "}
@@ -1792,8 +1787,8 @@ function App() {
             </AnimatePresence>
           </main>
           <footer>
-            <span>OS Visualizer - Operating System Lab</span>
-            <span>Single core · one CPU burst · no I/O</span>
+            <span>OS Visualizer</span>
+            <span>{module === "cpu" ? "Single core · one CPU burst · no I/O" : "Page replacement · FIFO, LRU, Optimal, Clock, LFU, MFU"}</span>
           </footer>
           {notice && (
             <div className="toast" role="status">
@@ -2055,17 +2050,17 @@ const SimulationMetrics = memo(
           hint="Response · đơn vị thời gian"
         />
         <Stat
-          label="CPU UTILIZATION"
+          label="CPU utilization"
           value={`${fmt(result.metrics.utilization)}%`}
           hint={`${fmt(result.metrics.busy)} busy / ${fmt(result.metrics.elapsed)} elapsed`}
         />
         <Stat
-          label="THROUGHPUT"
+          label="Throughput"
           value={fmt(result.metrics.throughput)}
           hint="process / time unit"
         />
         <Stat
-          label="CONTEXT SWITCHES"
+          label="Context switches"
           value={fmt(result.metrics.switches)}
           hint={`${fmt(result.metrics.switchTime)} overhead`}
         />

@@ -1,0 +1,7 @@
+ts	id	event	commit	hash	note	result
+2026-12-12T08:55:14Z	waived-src-app-tsx	waive	92dbd30		Presentation and copy only; no state transitions, handlers or simulation logic changed. Existing regression suites cover behavior.	waived
+2026-12-12T08:55:14Z	waived-src-memorylearning-tsx	waive	92dbd30		Presentation and copy only; no state transitions, handlers or simulation logic changed. Existing regression suites cover behavior.	waived
+2026-12-12T08:55:14Z	waived-src-algorithmicons-tsx	waive	92dbd30		Presentation and copy only; no state transitions, handlers or simulation logic changed. Existing regression suites cover behavior.	waived
+2026-12-12T08:55:14Z	waived-src-workspace-css	waive	92dbd30		Presentation and copy only; no state transitions, handlers or simulation logic changed. Existing regression suites cover behavior.	waived
+2026-12-12T09:03:39Z	waived-scripts-motion-check-cjs	waive	92dbd30		Regression harness expectations updated only for intentional sidebar motion and surface token changes; no product logic.	waived
+2026-12-12T09:03:39Z	waived-scripts-ui-layout-check-cjs	waive	92dbd30		Regression harness expectations updated only for intentional sidebar motion and surface token changes; no product logic.	waived

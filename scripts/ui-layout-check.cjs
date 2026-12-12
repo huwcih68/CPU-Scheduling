@@ -52,7 +52,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   for (const colorScheme of ['light','dark']) {
     await page.emulateMedia({colorScheme});
     const surface = await page.evaluate(() => globalThis.getComputedStyle(globalThis.document.documentElement).getPropertyValue('--surface').trim());
-    assert.equal(surface,colorScheme === 'light' ? '#fff' : '#1b2230');
+    assert.equal(surface,colorScheme === 'light' ? '#fff' : '#1b1d21');
   }
   await page.setViewportSize({width:1440,height:1000});
   await page.emulateMedia({media:'print'});

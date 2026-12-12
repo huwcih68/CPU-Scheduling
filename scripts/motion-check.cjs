@@ -314,8 +314,8 @@ const url = process.env.APP_URL || "http://localhost:5173";
     .locator(".module-sidebar")
     .evaluate((el) => el.getBoundingClientRect().width);
   assert(
-    intermediate > finalWidth && finalWidth === 72,
-    "Sidebar must interpolate width",
+    intermediate === finalWidth && finalWidth === 72,
+    "Sidebar collapses immediately without animating layout",
   );
   await page
     .getByRole("button", { name: "Expand sidebar", exact: true })

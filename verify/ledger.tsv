@@ -1,0 +1,7 @@
+id	kind	property	covers	covers_hash	command	level	red	status	checked_at	commit	ran_hash
+waived-src-app-tsx	waived	Presentation and copy only; no state transitions, handlers or simulation logic changed. Existing regression suites cover behavior.	src/App.tsx	e2cf65dfc29a35da				waived	2026-12-12T08:55:14Z	92dbd30	
+waived-src-memorylearning-tsx	waived	Presentation and copy only; no state transitions, handlers or simulation logic changed. Existing regression suites cover behavior.	src/MemoryLearning.tsx	a929b6e56c65e07e				waived	2026-12-12T08:55:14Z	92dbd30	
+waived-src-algorithmicons-tsx	waived	Presentation and copy only; no state transitions, handlers or simulation logic changed. Existing regression suites cover behavior.	src/AlgorithmIcons.tsx	a264396c42c3ae1a				waived	2026-12-12T08:55:14Z	92dbd30	
+waived-src-workspace-css	waived	Presentation and copy only; no state transitions, handlers or simulation logic changed. Existing regression suites cover behavior.	src/workspace.css	9b9bd5ac4727632c				waived	2026-12-12T08:55:14Z	92dbd30	
+waived-scripts-motion-check-cjs	waived	Regression harness expectations updated only for intentional sidebar motion and surface token changes; no product logic.	scripts/motion-check.cjs	2cd2ca81ac6fdce3				waived	2026-12-12T09:03:39Z	92dbd30	
+waived-scripts-ui-layout-check-cjs	waived	Regression harness expectations updated only for intentional sidebar motion and surface token changes; no product logic.	scripts/ui-layout-check.cjs	65b4ceaf1c2905f6				waived	2026-12-12T09:03:39Z	92dbd30	

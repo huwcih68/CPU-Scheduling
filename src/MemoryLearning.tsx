@@ -4,7 +4,7 @@ import { LayoutGroup, motion } from "motion/react";
 import { ChevronRight } from "lucide-react";
 import { ALGORITHM_NAMES, runReplacement } from "./engine/page-replacement";
 import type { ReplacementAlgorithm } from "./engine/page-replacement";
-import { Disclosure, spring, useMotionTiming } from "./motion";
+import { Disclosure, spring } from "./motion";
 const principles: Record<ReplacementAlgorithm, { idea: string; rule: string }> =
   {
     fifo: {
@@ -39,7 +39,6 @@ export default function MemoryLearning({
   view: "overview" | "library" | "practice";
   onChoose: (a: ReplacementAlgorithm) => void;
 }) {
-  const { instant } = useMotionTiming();
   const [algorithm, setAlgorithm] = useState<ReplacementAlgorithm>("fifo"),
     [index, setIndex] = useState(3),
     [answer, setAnswer] = useState<boolean | null>(null);
@@ -132,15 +131,14 @@ export default function MemoryLearning({
   return (
     <LayoutGroup>
       <div className="algo-grid">
-        {(Object.keys(principles) as ReplacementAlgorithm[]).map((a, i) => (
+        {(Object.keys(principles) as ReplacementAlgorithm[]).map((a) => (
           <motion.article
             layout
             className="panel algorithm-item"
             key={a}
-            initial={instant ? false : { opacity: 0, y: 14 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
-            whileHover={instant ? undefined : { y: -3 }}
-            transition={{ delay: instant ? 0 : i * 0.045, layout: spring }}
+            transition={{ layout: spring }}
           >
             <button className="algorithm-open" onClick={() => onChoose(a)}>
               <MemoryAlgorithmIcon algorithm={a} />

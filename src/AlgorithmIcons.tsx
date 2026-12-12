@@ -24,10 +24,10 @@ export function MemoryAlgorithmIcon({
 }) {
   const Icon = icons[algorithm];
   return compact ? (
-    <Icon size={19} strokeWidth={1.6} aria-hidden="true" />
+    <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
   ) : (
     <span className={`algorithm-icon icon-${algorithm}`}>
-      <Icon size={25} strokeWidth={1.6} aria-hidden="true" />
+      <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
     </span>
   );
 }

@@ -4,8 +4,6 @@
 @import "@fontsource/be-vietnam-pro/vietnamese-500.css";
 @import "@fontsource/be-vietnam-pro/latin-600.css";
 @import "@fontsource/be-vietnam-pro/vietnamese-600.css";
-@import "@fontsource/be-vietnam-pro/latin-700.css";
-@import "@fontsource/be-vietnam-pro/vietnamese-700.css";
 @import "@fontsource/jetbrains-mono/latin-400.css";
 @import "@fontsource/jetbrains-mono/vietnamese-400.css";
 @import "@fontsource/jetbrains-mono/latin-600.css";
@@ -72,7 +70,7 @@ summary:focus-visible {
   top: -60px;
   left: 16px;
   background: var(--primary);
-  padding: 10px;
+  padding: 12px;
   z-index: 100;
 }
 .skip-link:focus {
@@ -206,7 +204,7 @@ h3 {
 }
 .primary {
   border: 1px solid #8e90ff;
-  box-shadow: 0 8px 25px #6366f144;
+  box-shadow: none;
 }
 .secondary {
   background: var(--surface);
@@ -256,7 +254,7 @@ h3 {
 }
 .field-label {
   display: block;
-  font-weight: 700;
+  font-weight: 600;
 }
 .input-panel select,
 .config-fields select,
@@ -300,7 +298,7 @@ h3 {
   align-items: center;
 }
 .process-editor select {
-  padding: 3px;
+  padding: 4px;
 }
 .row-actions button {
   border: 0;
@@ -353,7 +351,7 @@ h3 {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 .config-fields {
@@ -493,7 +491,7 @@ h3 {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .mode-switch {
   display: flex;
@@ -570,7 +568,7 @@ h3 {
   color: var(--cyan);
   border: 0;
   background: none;
-  font-weight: 700;
+  font-weight: 600;
 }
 .text-button:hover {
   text-decoration: underline;
@@ -719,7 +717,7 @@ h3 {
 }
 .event b {
   font: 10px "JetBrains Mono";
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
 }
 .event p {
   color: var(--muted);
@@ -763,7 +761,7 @@ h3 {
 .algo-picks label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   border: 1px solid var(--border);
   color: var(--muted);
   cursor: pointer;
@@ -782,7 +780,7 @@ h3 {
   margin-top: 15px;
   display: flex;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 .compare-toolbar label {
   color: var(--muted);
@@ -819,7 +817,7 @@ h3 {
   cursor: pointer;
 }
 .compare-table td.best {
-  font-weight: 700;
+  font-weight: 600;
 }
 .compare-table td.best svg {
   vertical-align: middle;
@@ -1065,7 +1063,7 @@ h3 {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .chart-head select {
   background: var(--surface2);
@@ -1088,7 +1086,7 @@ h3 {
 }
 .history-list summary {
   cursor: pointer;
-  font-weight: 700;
+  font-weight: 600;
 }
 .history-list p {
   margin: 7px 0;
@@ -1133,7 +1131,7 @@ h3 {
 .what-if-result {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 8px;
   margin-top: 18px;
 }
 .what-if-result > div {
@@ -1161,7 +1159,7 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 .count-label input {
   background: var(--surface2);
@@ -1363,7 +1361,7 @@ main:focus {
 .brand small {
   font-family: inherit;
   font-size: 11px;
-  letter-spacing: 0.3px;
+  letter-spacing: 0;
   margin-top: 0;
 }
 .nav.active:after {
@@ -1377,7 +1375,7 @@ main:focus {
   font-size: 32px;
   letter-spacing: -1px;
   margin: 0;
-  font-weight: 700;
+  font-weight: 600;
 }
 .page-title p {
   margin: 6px 0 0;
@@ -1408,7 +1406,7 @@ main:focus {
 .status-pill,
 .core-status {
   font-size: 12px;
-  letter-spacing: 0.3px;
+  letter-spacing: 0;
   color: var(--success);
   border-color: color-mix(in srgb, var(--success) 35%, var(--border));
   background: color-mix(in srgb, var(--success) 7%, var(--surface));
@@ -1471,7 +1469,7 @@ main:focus {
 .scenario-save button {
   min-height: 44px;
   font-size: 14px;
-  gap: 6px;
+  gap: 8px;
   padding: 0 10px;
   border-radius: 6px;
 }
@@ -1615,7 +1613,7 @@ main:focus {
   font-size: 14px;
   min-height: 40px;
   padding: 6px;
-  gap: 6px;
+  gap: 8px;
 }
 .legend {
   font-size: 13px;
@@ -1663,7 +1661,7 @@ main:focus {
   font:
     600 13px "Be Vietnam Pro",
     sans-serif;
-  letter-spacing: 0.3px;
+  letter-spacing: 0;
   min-height: 24px;
 }
 .stat strong {
@@ -1720,7 +1718,7 @@ main:focus {
 }
 .event {
   grid-template-columns: 80px minmax(0, 1fr);
-  gap: 10px;
+  gap: 8px;
 }
 .event-time,
 .event b {
@@ -2098,7 +2096,7 @@ main:focus {
     margin-left: auto;
   }
   .zoom-actions {
-    gap: 6px;
+    gap: 8px;
   }
   .zoom-actions button {
     height: 40px;
@@ -2234,7 +2232,7 @@ main:focus {
     margin: 10px 0;
   }
   .stat {
-    padding: 10px;
+    padding: 12px;
     background: #fff;
     color: #000;
   }
@@ -2247,7 +2245,7 @@ main:focus {
     font-size: 22px;
   }
   .panel-heading {
-    padding: 10px;
+    padding: 12px;
   }
   .panel-heading h2 {
     font-size: 18px;
@@ -2327,7 +2325,7 @@ main:focus {
   background: var(--surface);
   border-right: 1px solid var(--border);
   z-index: 30;
-  transition: width 0.22s ease;
+  transition: none;
 }
 .sidebar-brand {
   display: flex;
@@ -2373,7 +2371,7 @@ main:focus {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   margin-top: auto;
   width: 100%;
   min-height: 44px;
@@ -2404,7 +2402,7 @@ main:focus {
 }
 .replacement-form label {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   color: var(--muted);
   font-weight: 600;
 }
@@ -2464,12 +2462,12 @@ main:focus {
   font-size: 13px;
 }
 .lfu-options > span {
-  font-weight: 700;
+  font-weight: 600;
 }
 .lfu-options label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .lfu-options small {
   flex-basis: 100%;
@@ -2540,7 +2538,7 @@ main:focus {
   border: 2px solid var(--page-color);
   background: color-mix(in srgb, var(--page-color) 26%, var(--surface));
   font:
-    700 25px "JetBrains Mono",
+    600 25px "JetBrains Mono",
     monospace;
 }
 .memory-frame {
@@ -2622,11 +2620,11 @@ main:focus {
 }
 .frame-table .hit-cell {
   color: var(--success);
-  font-weight: 700;
+  font-weight: 600;
 }
 .frame-table .fault-cell {
   color: var(--danger);
-  font-weight: 700;
+  font-weight: 600;
 }
 .replacement-table-head {
   align-items: center;
@@ -2664,7 +2662,7 @@ main:focus {
 }
 .simulation-controls .transport label {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
 }
 .replacement-empty {
@@ -2968,34 +2966,34 @@ main:focus {
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f5f5f7;
+  --bg: #fafafa;
   --surface: #fff;
-  --surface2: #f0f0f4;
+  --surface2: #f1f2f4;
   --text: #24242c;
   --muted: #60616e;
-  --border: #d9d9e2;
+  --border: #dedfe3;
   --primary: #5750b5;
   --cyan: #5750b5;
   --accent: #5750b5;
   --success: #267452;
   --danger: #a64732;
-  --control-hover: #eaeaf0;
+  --control-hover: #e9eaed;
 }
 @media (prefers-color-scheme: light) {
   :root[data-theme="system"] {
     color-scheme: light;
-    --bg: #f5f5f7;
+    --bg: #fafafa;
     --surface: #fff;
-    --surface2: #f0f0f4;
+    --surface2: #f1f2f4;
     --text: #24242c;
     --muted: #60616e;
-    --border: #d9d9e2;
+    --border: #dedfe3;
     --primary: #5750b5;
     --cyan: #5750b5;
     --accent: #5750b5;
     --success: #267452;
     --danger: #a64732;
-    --control-hover: #eaeaf0;
+    --control-hover: #e9eaed;
   }
 }
 body {
@@ -3107,7 +3105,7 @@ input[type="checkbox"]:checked::after {
 .app-shell:has(.module-sidebar.collapsed) {
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
-  transition: grid-template-columns var(--motion-layout) var(--ease-standard);
+  transition: none;
 }
 .app-shell[data-collapsed="true"]:has(.module-sidebar.collapsed) {
   grid-template-columns: 72px minmax(0, 1fr);
@@ -3124,7 +3122,7 @@ input[type="checkbox"]:checked::after {
   padding-inline: 12px;
 }
 .sidebar-brand {
-  gap: 10px;
+  gap: 8px;
   padding: 0 6px 24px;
   min-width: 190px;
   align-items: center;
@@ -3135,9 +3133,9 @@ input[type="checkbox"]:checked::after {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: var(--primary);
-  color: white;
-  border: 0;
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border);
 }
 .sidebar-brand-copy {
   overflow: hidden;
@@ -3151,11 +3149,11 @@ input[type="checkbox"]:checked::after {
   margin-top: 3px;
 }
 .sidebar-label {
-  height: 34px;
+  height: 32px;
   margin-top: 12px;
   padding: 0 12px;
   font-size: 10px;
-  letter-spacing: 1.2px;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 .module-link {
@@ -3168,7 +3166,7 @@ input[type="checkbox"]:checked::after {
   transition: transform var(--motion-control) var(--ease-standard);
 }
 .module-link:hover svg {
-  transform: translateY(-1px) rotate(-4deg);
+  transform: none;
 }
 .module-link span {
   white-space: nowrap;
@@ -3245,7 +3243,7 @@ input[type="checkbox"]:checked::after {
   flex-shrink: 0;
   border: 1px solid var(--border);
   background: var(--surface);
-  padding: 3px;
+  padding: 4px;
   gap: 2px;
 }
 .theme-switch button {
@@ -3308,7 +3306,7 @@ main,
 .core-status {
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.4px;
+  letter-spacing: 0;
   padding: 5px 8px;
   border-radius: 5px;
 }
@@ -3457,7 +3455,7 @@ main,
 }
 .system-zone h3 {
   white-space: nowrap;
-  letter-spacing: 0.3px;
+  letter-spacing: 0;
   margin: 4px 0 14px;
   min-height: 20px;
   display: flex;
@@ -3550,7 +3548,7 @@ main,
 .chip-pins {
   min-height: 178px;
   padding: 4px 0;
-  gap: 10px;
+  gap: 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3566,7 +3564,7 @@ main,
 }
 .chip-pins > small {
   font-size: 8px;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
   text-align: center;
 }
 .chip-pins .process-card {
@@ -3652,12 +3650,12 @@ main,
 }
 .eyebrow {
   font-size: 10px;
-  letter-spacing: 0.8px;
+  letter-spacing: 0;
 }
 .mode-switch {
   background: var(--bg);
   border: 1px solid var(--border);
-  padding: 3px;
+  padding: 4px;
 }
 .chip {
   min-height: 32px;
@@ -3704,7 +3702,7 @@ main,
   font:
     600 28px "JetBrains Mono",
     monospace;
-  letter-spacing: -1px;
+  letter-spacing: 0;
   line-height: 1.5;
   color: var(--text);
 }
@@ -3857,7 +3855,7 @@ main,
 }
 .page-tokens {
   padding: 0 20px 20px;
-  gap: 6px;
+  gap: 8px;
 }
 .page-tokens button {
   font-size: 13px;
@@ -3915,7 +3913,7 @@ main,
   font-size: 10px;
 }
 .reference-queue {
-  gap: 6px;
+  gap: 8px;
 }
 .reference-queue > span {
   position: relative;
@@ -3986,7 +3984,7 @@ main,
 .memory-frames {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
 }
 .memory-frame {
@@ -4002,7 +4000,7 @@ main,
 }
 .memory-frame small {
   font-size: 9px;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
   color: var(--muted);
 }
 .memory-frame strong {
@@ -4294,7 +4292,7 @@ footer {
   }
   .nav {
     font-size: 12px;
-    gap: 6px;
+    gap: 8px;
   }
   .nav svg {
     display: none;
@@ -4393,7 +4391,7 @@ footer {
     min-height: 50px;
     padding: 0 8px;
     justify-content: center;
-    gap: 10px;
+    gap: 8px;
   }
   .module-link > span {
     display: block !important;
@@ -4493,7 +4491,7 @@ footer {
     padding: 16px;
   }
   .transport {
-    gap: 6px;
+    gap: 8px;
   }
   .transport button,
   .transport .play-button {
@@ -4848,7 +4846,7 @@ footer {
 .clock-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 .clock-grid .memory-frame {
   position: static !important;
@@ -4938,7 +4936,7 @@ footer {
     width: 32px;
     min-width: 32px;
     height: 40px;
-    padding: 10px;
+    padding: 12px;
   }
   .process-editor table {
     min-width: 312px;
@@ -5262,11 +5260,11 @@ input[type="range"]::-moz-range-thumb {
     grid-row: 3;
   }
   .replacement-title .run-actions {
-    gap: 10px;
+    gap: 8px;
   }
   .replacement-title .run-actions button {
-    padding-inline: 10px;
-    gap: 6px;
+    padding-inline: 12px;
+    gap: 8px;
   }
 }
 @media (max-width: 700px) {
@@ -5277,19 +5275,21 @@ input[type="range"]::-moz-range-thumb {
 }
 .replacement-algorithms button {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
 }
 /* UI contract: readable type at actual size; data scales independently of layout. */
 :root {
-  --bg: #121720;
-  --surface: #1b2230;
-  --surface2: #252e3d;
-  --border: #354052;
+  --bg: #141518;
+  --surface: #1b1d21;
+  --surface2: #25272c;
+  --border: #36393f;
   --primary: #6366df;
   --cyan: #b0b4fa;
   --accent: #b0b4fa;
-  --control-hover: #2d3748;
-  --text: #eef0f6;
-  --muted: #acb5c6;
+  --control-hover: #303238;
+  --text: #eef0f2;
+  --muted: #acafb7;
   --type-page: 34px;
   --type-section: 24px;
   --type-card: 20px;
@@ -5338,7 +5338,7 @@ main,
 }
 .nav,
 .module-link {
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.5;
 }
 .nav {
@@ -5357,15 +5357,15 @@ main,
 }
 .module-link {
   white-space: normal;
-  min-height: 52px;
-  gap: 10px;
+  min-height: 44px;
+  gap: 8px;
 }
 .module-link svg {
   flex-shrink: 0;
 }
 .page-title {
   padding-block: 32px 24px;
-  min-height: 128px;
+  min-height: 112px;
   align-items: center;
 }
 .page-title h1,
@@ -5468,7 +5468,7 @@ input[type="checkbox"] {
   flex-wrap: wrap;
 }
 .input-actions button {
-  padding-inline: 10px;
+  padding-inline: 12px;
 }
 .input-actions.subtle {
   justify-content: flex-start;
@@ -5584,12 +5584,12 @@ input[type="checkbox"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--primary) 15%, var(--surface2));
-  border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border));
+  border-radius: 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
   color: var(--cyan);
 }
 .algorithm-icon svg {
@@ -5597,13 +5597,13 @@ input[type="checkbox"] {
 }
 .algorithm-item:hover .algorithm-icon svg,
 .lesson-card:hover .algorithm-icon svg {
-  transform: translateY(-2px);
+  transform: none;
 }
 .algorithm-item:hover .icon-rr svg {
-  transform: rotate(35deg);
+  transform: none;
 }
 .algorithm-item:hover .icon-srtf svg {
-  transform: translate(2px, -2px);
+  transform: none;
 }
 .algorithm-summary {
   font-size: 15px;
@@ -5751,7 +5751,7 @@ footer {
   height: var(--process-height);
   min-height: var(--process-height);
   margin: 0;
-  padding: 10px;
+  padding: 12px;
   grid-template-columns: 6px minmax(0, 1fr) 18px;
   gap: 4px 6px;
   pointer-events: auto;
