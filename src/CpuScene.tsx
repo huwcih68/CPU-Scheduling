@@ -51,6 +51,7 @@ function CpuScene({
   playback.current = { speed, playing };
   const reduced = useReducedMotion();
   const reset = snapshot.time === 0;
+  const complete = snapshot.completed.length === result.processes.length;
   const previousState = useRef<Snapshot | null>(null);
   const active = result.processes.find((p) => p.pid === snapshot.running);
   const multi = config.algorithm === "mlq" || config.algorithm === "mlfq";
@@ -188,10 +189,12 @@ function CpuScene({
   useEffect(() => {
     for (const animation of flights.current.values()) {
       animation.playbackRate = speed;
-      if (playing) animation.play();
+      // Playback stops at the final snapshot before the last CPU-to-Completed
+      // flight finishes. Let that flight settle instead of freezing over CPU.
+      if (playing || complete) animation.play();
       else animation.pause();
     }
-  }, [playing, speed]);
+  }, [playing, speed, complete]);
   useEffect(() => {
     const animations = flights.current;
     return () => {
